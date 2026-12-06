@@ -4,8 +4,18 @@
 <style>
   .student-cards { display: none; }
   .student-list { min-width: 0; }
-  @media (max-width: 1050px) {
-    .student-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .student-layout { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  .student-heading h1 { font-size: clamp(24px, 2vw, 28px); }
+  .student-heading p { font-size: 14px; }
+  .student-filters .input, .student-filters select, .student-filters .btn { font-size: 14px; }
+  .student-table table.t, .student-table table.t thead th { font-size: 13px; }
+  .student-table table.t :is(th, td) { padding-inline: 7px; }
+  .student-table table.t td { padding-block: 7px; }
+  .student-table .who { gap: 7px; }
+  .student-summary .s-label { font-size: 13px; }
+  .student-summary .s-value { font-size: 22px; }
+  @media (max-width: 1500px) {
+    .student-layout { grid-template-columns: minmax(0, 1fr); }
   }
   @media (max-width: 760px) {
     .student-table { display: none; }
@@ -15,12 +25,12 @@
     .student-cards .actions { display: flex; flex-wrap: wrap; gap: 8px; }
   }
 </style>
-<div class="page-head" style="margin-bottom:14px">
+<div class="page-head student-heading" style="margin-bottom:14px">
   <span class="ph-icon" style="background:#e2ecfb;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;margin-top:0">{% icon 'users' 28 %}</span>
-  <div><h1 style="font-size:30px">Talabalar</h1><p>Talabalar haqidagi ma'lumotlarni boshqarish</p></div>
+  <div><h1>Talabalar</h1><p>Talabalar haqidagi ma'lumotlarni boshqarish</p></div>
 </div>
 
-<form class="card" method="get" style="display:flex;gap:16px;padding:16px 18px;margin-bottom:18px;align-items:center;flex-wrap:wrap">
+<form class="card student-filters" method="get" style="display:flex;gap:16px;padding:16px 18px;margin-bottom:18px;align-items:center;flex-wrap:wrap">
   <div class="search-in" style="flex:1.7;min-width:220px">{% icon 'search' 20 %}<input class="input" type="search" aria-label="Talaba F.I.Sh. yoki ID" name="q" value="{{ request.GET.q }}" placeholder="Talaba F.I.Sh. yoki ID bo'yicha qidirish"></div>
   <span class="sel" style="flex:.8;min-width:130px"><select aria-label="Fakultet" name="fakultet" data-autosubmit><option value="">Fakultet</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.qisqa_nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
   <span class="sel" style="flex:.8;min-width:130px"><select aria-label="Guruh" name="guruh" data-autosubmit><option value="">Guruh</option>{% for g in guruhlar %}<option value="{{ g.pk }}" {% if request.GET.guruh == g.pk|stringformat:'s' %}selected{% endif %}>{{ g.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
@@ -31,7 +41,7 @@
   <a class="btn btn-primary" href="{% url 'talaba_yangi' %}">{% icon 'plus' 20 %} Yangi talaba</a>
 </form>
 
-<div class="grid student-layout" style="grid-template-columns:minmax(0,1fr) 404px;align-items:start">
+<div class="grid student-layout">
   <div class="card student-list">
     <div class="card-h pb-12">{% icon 'users' 24 %}<h3>Talabalar ro'yxati</h3>
       <span class="badge blue fs-14">Jami:&nbsp;<b class="fw-7">{{ topildi|son }} ta</b></span>
@@ -99,18 +109,18 @@
     {% if page.paginator.count %}{% include "core/_pager.html" with birlik="talaba" %}{% endif %}
   </div>
 
-  <div class="grid" style="gap:18px">
+  <div class="grid student-summary" style="gap:18px">
     <div class="card">
       <div class="card-h">{% icon 'bars' 24 '' 2.4 %}<h3>Talabalar bo'yicha qisqacha ma'lumot</h3></div>
       <div class="card-b" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:12px">
         <div class="stat blue" style="padding:14px 14px 12px 14px;min-height:0">
-          <div style="display:flex;gap:10px;align-items:center"><span class="c-pri">{% icon 'users' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Jami talabalar</div><div class="s-value" style="font-size:26px">{{ jami|son }}</div></div></div></div>
+          <div style="display:flex;gap:10px;align-items:center"><span class="c-pri">{% icon 'users' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Jami talabalar</div><div class="s-value">{{ jami|son }}</div></div></div></div>
         <div class="stat green" style="padding:14px 14px 12px 14px;min-height:0">
-          <div style="display:flex;gap:10px;align-items:center"><span style="color:#16833f">{% icon 'award' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Grant asosida</div><div class="s-value" style="font-size:26px">{{ grant|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px">{{ grant_f|foiz }}</span></div></div></div>
+          <div style="display:flex;gap:10px;align-items:center"><span style="color:#16833f">{% icon 'award' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Grant asosida</div><div class="s-value">{{ grant|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px">{{ grant_f|foiz }}</span></div></div></div>
         <div class="stat orange" style="padding:14px 14px 12px 14px;min-height:0">
-          <div style="display:flex;gap:10px;align-items:center"><span style="color:#e2700f">{% icon 'coins' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Kontrakt asosida</div><div class="s-value" style="font-size:26px">{{ kontrakt|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px">{{ kontrakt_f|foiz }}</span></div></div></div>
+          <div style="display:flex;gap:10px;align-items:center"><span style="color:#e2700f">{% icon 'coins' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Kontrakt asosida</div><div class="s-value">{{ kontrakt|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px">{{ kontrakt_f|foiz }}</span></div></div></div>
         <div class="stat violet" style="padding:14px 14px 12px 14px;min-height:0">
-          <div style="display:flex;gap:10px;align-items:center"><span style="color:#7c4ddb">{% icon 'cap' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Faol talabalar</div><div class="s-value" style="font-size:26px">{{ faol|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px;background:#d7cbf6;color:#4c2a9e">{{ faol_f|foiz }}</span></div></div></div>
+          <div style="display:flex;gap:10px;align-items:center"><span style="color:#7c4ddb">{% icon 'cap' 30 '' 1.6 %}</span><div><div class="s-label fs-14">Faol talabalar</div><div class="s-value">{{ faol|son }}</div><span class="s-pill fs-12" style="padding:1px 10px;margin-top:2px;background:#d7cbf6;color:#4c2a9e">{{ faol_f|foiz }}</span></div></div></div>
       </div>
     </div>
     <div class="card">
