@@ -49,6 +49,30 @@ class UniBaseTest(TestCase):
         r = self.client.get(reverse("hisobotlar"), {"excel": "kontingent"})
         self.assertEqual(r.status_code, 200)
 
+    def test_talabalar_excel_table_keeps_filters_and_cell_types(self):
+        from io import BytesIO
+
+        from openpyxl import load_workbook
+
+        student = Talaba.objects.first()
+        response = self.client.get(reverse("talabalar_excel"), {"q": student.talaba_id})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("talabalar.xlsx", response["Content-Disposition"])
+        worksheet = load_workbook(BytesIO(response.content))["Talabalar"]
+        self.assertEqual(worksheet.freeze_panes, "D2")
+        self.assertEqual(worksheet.tables["UniBaseData"].ref, "A1:N2")
+        self.assertEqual(worksheet.tables["UniBaseData"].autoFilter.ref, "A1:N2")
+        self.assertEqual(worksheet["B2"].value, student.talaba_id)
+        self.assertEqual(worksheet["B2"].data_type, "s")
+        self.assertEqual(worksheet["E2"].value.date(), student.tugilgan_sana)
+        self.assertGreater(worksheet.row_dimensions[1].height, 24)
+        self.assertEqual([worksheet[f"{c}1"].value for c in "IJK"], ["Kurs", "Ta'lim shakli", "To'lov turi"])
+
+        empty = self.client.get(reverse("talabalar_excel"), {"q": "uni-base-no-student-match"})
+        worksheet = load_workbook(BytesIO(empty.content))["Talabalar"]
+        self.assertEqual(worksheet.max_row, 1)
+        self.assertEqual(len(worksheet.tables), 0)
+
     def test_yangi_talaba_va_qabul_harakati(self):
         g = Guruh.objects.filter(yonalish__kontrakt_mavjud=True, kurs=1).first()
         data = {"familiya": "Testov", "ism": "Sinov", "otasining_ismi": "Ali o'g'li", "jins": "E",

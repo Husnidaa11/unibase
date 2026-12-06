@@ -193,40 +193,83 @@ def talaba_delete(request, pk):
 @login_required
 def talabalar_excel(request):
     qs = _talaba_filter(request).select_related("tuman__viloyat").order_by("guruh__nomi", "familiya")
-    rows = [(i, t.talaba_id, t.fish, t.get_jins_display(), t.tugilgan_sana, t.guruh.yonalish.kafedra.fakultet.nomi,
+    rows = ((i, t.talaba_id, t.fish, t.get_jins_display(), t.tugilgan_sana, t.guruh.yonalish.kafedra.fakultet.nomi,
              t.guruh.nomi, t.guruh.yonalish.nomi, t.guruh.kurs, t.guruh.get_talim_shakli_display(),
              t.get_tolov_turi_display(), t.get_holati_display(), t.tuman.viloyat.nomi, t.telefon)
-            for i, t in enumerate(qs, 1)]
+            for i, t in enumerate(qs.iterator(chunk_size=2000), 1))
     head = ["№", "Talaba ID", "F.I.Sh.", "Jins", "Tug'ilgan sana", "Fakultet", "Guruh", "Yo'nalish", "Kurs",
             "Ta'lim shakli", "To'lov turi", "Holati", "Viloyat", "Telefon"]
-    return _excel("talabalar.xlsx", "Talabalar", head, rows)
+    return _excel("talabalar.xlsx", "Talabalar", head, rows, freeze_column="D")
 
 
-def _excel(fname, title, head, rows, sarlavha=None):
+def _excel(fname, title, head, rows, sarlavha=None, *, freeze_column="A"):
+    from math import ceil
+
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Font, PatternFill
     from openpyxl.utils import get_column_letter
+    from openpyxl.worksheet.table import Table, TableStyleInfo
+
     wb = Workbook()
     ws = wb.active
     ws.title = title[:31]
-    r0 = 1
+    ws.sheet_view.showGridLines = False
+    ws.sheet_properties.pageSetUpPr.fitToPage = True
+    ws.page_setup.orientation = ws.ORIENTATION_LANDSCAPE
+    ws.page_setup.fitToWidth = 1
+    ws.page_setup.fitToHeight = 0
+
+    header_row = 3 if sarlavha else 1
+    last_column = get_column_letter(len(head))
     if sarlavha:
-        ws.cell(1, 1, sarlavha).font = Font(bold=True, size=14)
-        r0 = 3
-    for c, h in enumerate(head, 1):
-        cell = ws.cell(r0, c, h)
-        cell.font = Font(bold=True, color="FFFFFF")
-        cell.fill = PatternFill("solid", fgColor="1D66E0")
-        cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
-    for r, row in enumerate(rows, r0 + 1):
-        for c, v in enumerate(row, 1):
-            cell = ws.cell(r, c, v)
-            if isinstance(v, date):
-                cell.number_format = "DD.MM.YYYY"
-    for c in range(1, len(head) + 1):
-        width = max([len(str(head[c - 1]))] + [len(str(r[c - 1])) for r in rows[:500]]) + 2
-        ws.column_dimensions[get_column_letter(c)].width = min(max(width, 6), 45)
-    ws.freeze_panes = ws.cell(r0 + 1, 1)
+        ws.merge_cells(f"A1:{last_column}1")
+        ws["A1"] = sarlavha
+        ws["A1"].font = Font(bold=True, size=16, color="10213D")
+        ws.row_dimensions[1].height = 28
+
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", fgColor="17366A")
+    header_alignment = Alignment(horizontal="left", vertical="center", wrap_text=True, indent=1)
+    body_font = Font(name="Calibri", size=11, color="16213A")
+    body_alignment = Alignment(vertical="center", wrap_text=True)
+    # Leave room for Excel's filter button even on headings of short numeric columns.
+    widths = [max(8, len(label) + 6) for label in head]
+    ws.row_dimensions[header_row].height = 32
+    for column, label in enumerate(head, 1):
+        cell = ws.cell(header_row, column, label)
+        cell.font = header_font
+        cell.fill = header_fill
+        cell.alignment = header_alignment
+
+    last_row = header_row
+    for row_number, values in enumerate(rows, header_row + 1):
+        last_row = row_number
+        line_count = 1
+        for column, value in enumerate(values, 1):
+            cell = ws.cell(row_number, column, value)
+            cell.font = body_font
+            cell.alignment = body_alignment
+            if isinstance(value, date):
+                cell.number_format = "dd.mm.yyyy"
+            elif isinstance(value, str):
+                # Preserve IDs and phone numbers as literal text in Excel.
+                cell.data_type = "s"
+            lines = str(value).splitlines() if value is not None else []
+            longest = max(map(len, lines), default=0)
+            widths[column - 1] = max(widths[column - 1], min(longest + 4, 50))
+            line_count = max(line_count, sum(max(1, ceil(len(line) / 42)) for line in lines))
+        ws.row_dimensions[row_number].height = min(24 + 16 * (line_count - 1), 160)
+
+    for column, width in enumerate(widths, 1):
+        ws.column_dimensions[get_column_letter(column)].width = width
+
+    if last_row > header_row:
+        table = Table(displayName="UniBaseData", ref=f"A{header_row}:{last_column}{last_row}")
+        table.tableStyleInfo = TableStyleInfo(name="TableStyleMedium2", showRowStripes=True)
+        ws.add_table(table)
+    ws.freeze_panes = f"{freeze_column}{header_row + 1}"
+    ws.print_title_rows = f"{header_row}:{header_row}"
+
     buf = io.BytesIO()
     wb.save(buf)
     resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
