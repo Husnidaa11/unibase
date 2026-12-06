@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}{{ sarlavha }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'layers' 34 %}</span>
+  <div><h1>{{ sarlavha }}</h1><p>{{ izoh }}</p></div>
+  <div class="actions"><span class="badge sm blue">Faqat koʻrish</span></div>
+</div>
+<section class="card">
+  <div class="table-wrap">
+    <table class="t">
+      <thead><tr>{% for nom in ustunlar %}<th scope="col">{{ nom }}</th>{% endfor %}</tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>{% for qiymat in row %}<td>{{ qiymat }}</td>{% endfor %}</tr>
+      {% empty %}
+        <tr><td class="empty" colspan="{{ ustunlar|length }}">Hozircha maʼlumot yoʻq.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

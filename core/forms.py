@@ -127,11 +127,17 @@ import re  # noqa: E402
 
 from django.contrib.auth.models import Group, User  # noqa: E402
 
-from .models import TizimSozlamalari  # noqa: E402
+from .models import TalabaKirish, TizimSozlamalari  # noqa: E402
+from .roles import TALABA  # noqa: E402
+from django.db import transaction  # noqa: E402
 
 
 class FoydalanuvchiForm(StyledMixin, forms.ModelForm):
     rol = forms.ModelChoiceField(label="Rol", queryset=Group.objects.order_by("id"))
+    talaba_kodi = forms.CharField(
+        label="Talaba ID", max_length=12, required=False,
+        help_text="Faqat Talaba roli uchun. Talabalar bo‘limidagi ID ni kiriting (masalan, U24010001).",
+    )
     parol = forms.CharField(label="Parol", required=False, widget=forms.PasswordInput(render_value=False),
                             help_text="Tahrirlashda bo'sh qoldirilsa, parol o'zgarmaydi")
 
@@ -146,6 +152,15 @@ class FoydalanuvchiForm(StyledMixin, forms.ModelForm):
         self.fields["username"].help_text = ""
         if self.instance.pk:
             self.fields["rol"].initial = self.instance.groups.first()
+            link = TalabaKirish.objects.select_related("talaba").filter(foydalanuvchi=self.instance).first()
+            if link or self.instance.groups.filter(name=TALABA).exists():
+                self.fields["rol"].disabled = True
+                self.fields["rol"].initial = Group.objects.get(name=TALABA)
+            if link:
+                self.fields["talaba_kodi"].initial = link.talaba.talaba_id
+                self.fields["talaba_kodi"].disabled = True
+            elif not self.fields["rol"].disabled:
+                self.fields["rol"].queryset = self.fields["rol"].queryset.exclude(name=TALABA)
         else:
             self.fields["parol"].required = True
 
@@ -156,6 +171,26 @@ class FoydalanuvchiForm(StyledMixin, forms.ModelForm):
                 raise forms.ValidationError("Kuchli parol talab qilinadi: kamida 8 belgi, katta va kichik harf hamda raqam.")
         return p
 
+    def clean(self):
+        d = super().clean()
+        rol = d.get("rol")
+        kod = (d.get("talaba_kodi") or "").strip().upper()
+        if not rol:
+            return d
+        if rol.name != TALABA:
+            if kod:
+                self.add_error("talaba_kodi", "Talaba ID faqat Talaba roli uchun kiritiladi.")
+            return d
+        talaba = Talaba.objects.filter(talaba_id=kod).first()
+        if not talaba:
+            self.add_error("talaba_kodi", "Mavjud talabaning ID raqamini kiriting.")
+        elif TalabaKirish.objects.filter(talaba=talaba).exclude(foydalanuvchi_id=self.instance.pk).exists():
+            self.add_error("talaba_kodi", "Bu talabaga kirish akkaunti allaqachon biriktirilgan.")
+        else:
+            d["talaba"] = talaba
+        return d
+
+    @transaction.atomic
     def save(self, commit=True):
         u = super().save(commit=False)
         if self.cleaned_data.get("parol"):
@@ -164,6 +199,8 @@ class FoydalanuvchiForm(StyledMixin, forms.ModelForm):
         u.is_staff = rol.name == "Administrator"
         u.save()
         u.groups.set([rol])
+        if rol.name == TALABA:
+            TalabaKirish.objects.get_or_create(foydalanuvchi=u, defaults={"talaba": self.cleaned_data["talaba"]})
         return u
 
 

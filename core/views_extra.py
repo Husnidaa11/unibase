@@ -12,7 +12,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.sessions.models import Session
 from django.core.management import CommandError, call_command
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -454,9 +454,13 @@ def foydalanuvchi_form(request, pk=None):
     obj = get_object_or_404(User, pk=pk) if pk else None
     form = FoydalanuvchiForm(request.POST or None, instance=obj)
     if request.method == "POST" and form.is_valid():
-        u = form.save()
-        messages.success(request, f"Foydalanuvchi «{u.username}» saqlandi.")
-        return redirect("admin_panel")
+        try:
+            u = form.save()
+        except IntegrityError:
+            form.add_error(None, "Saqlab bo‘lmadi: login yoki Talaba ID boshqa akkauntga band bo‘lishi mumkin.")
+        else:
+            messages.success(request, f"Foydalanuvchi «{u.username}» saqlandi.")
+            return redirect("admin_panel")
     return render(request, "core/form.html", {"form": form, "obj": obj, "ikonka": "user-plus", "orqaga": "admin_panel",
                                               "sarlavha": "Foydalanuvchini tahrirlash" if obj else "Yangi foydalanuvchi"})
 

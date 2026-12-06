@@ -165,3 +165,25 @@ npm install playwright && npx playwright install chromium
 TALABA_ID=1 node tools/dizayn_audit.js
 ```
 Natija `tayyor` bo'lsa va boshqa qator chiqmasa — 186 ta holatning barchasi muammosiz.
+
+### Faqat ko‘rish rollari
+
+`python manage.py migrate` ishga tushirilganda ikki rol avtomatik ro‘yxatga qo‘shiladi.
+Administrator ularni **Admin va sozlamalar → Yangi foydalanuvchi** yoki mavjud
+foydalanuvchini tahrirlash oynasidagi **Rol** maydonidan tayinlaydi.
+
+- **Hisobot kuzatuvchisi** fakultetlar bo‘yicha jami, grant va kontrakt sonlarini ko‘radi.
+- **Akademik kuzatuvchi** fakultetlar, kafedralar va ta’lim yo‘nalishlari ro‘yxatini ko‘radi.
+
+Bu rollar kirganda o‘zining **Ish maydonim** sahifasiga o‘tadi. Talaba profillari,
+sozlamalar, tahrirlash va eksport bu rollarga ochilmaydi. Yangilanish demo yoki
+haqiqiy akkauntlarni avtomatik yaratmaydi.
+
+### Talaba kabineti
+
+**Admin va sozlamalar → Yangi foydalanuvchi → Rol: Talaba**. Talabalar ro‘yxatidagi
+aniq **Talaba ID** ni kiriting va yangi akkaunt uchun boshlang‘ich parol belgilang.
+Har bir talaba yozuvi bitta akkauntga bog‘lanadi, mavjud xodim akkauntlari talaba
+akkauntiga aylantirilmaydi. Talaba odatiy kirish sahifasidan o‘z kabinetiga o‘tadi:
+profil, bugungi va haftalik darslar, baholar hamda davomat. O‘z parolini kabinetdan
+yangilashi mumkin. Jadval, baholar va davomat mavjud akademik jadvallardan olinadi.

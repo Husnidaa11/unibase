@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}{% load static ui %}
+{% block title %}Talaba kabineti{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/talaba-kabinet.css' %}">{% endblock %}
+{% block content %}
+<div class="sk">
+{% if talaba %}
+  <section class="sk-hero" aria-labelledby="sk-title">
+    <div class="sk-eyebrow">TALABA KABINETI <span>{{ bugun|date:"d.m.Y" }}</span></div>
+    <h1 id="sk-title">{{ talaba.fish }}</h1>
+    <p>{{ fakultet.nomi }} · {{ yonalish.nomi }}</p>
+    <dl class="sk-meta">
+      <div><dt>Talaba ID</dt><dd>{{ talaba.talaba_id }}</dd></div>
+      <div><dt>Guruh</dt><dd>{{ guruh.nomi }}</dd></div>
+      <div><dt>Kurs</dt><dd>{{ guruh.kurs }}-kurs</dd></div>
+      <div><dt>Ta’lim shakli</dt><dd>{{ guruh.get_talim_shakli_display }}</dd></div>
+      <div><dt>Holati</dt><dd>{{ talaba.get_holati_display }}</dd></div>
+    </dl>
+  </section>
+  <section class="card sk-section" aria-labelledby="sk-bugun">
+    <div class="card-h">{% icon 'calendar' 24 %}<h2 id="sk-bugun">Bugungi darslar</h2></div>
+    {% if bugungi_darslar %}
+      <ul class="sk-lessons">
+        {% for d in bugungi_darslar %}<li><span class="sk-time">{{ d.vaqt }}</span><span><strong>{{ d.fan.nomi }}</strong><small>{{ d.oqituvchi|default_if_none:"O‘qituvchi ko‘rsatilmagan" }}</small></span><span class="sk-room">Xona {{ d.xona|default:"—" }}</span></li>{% endfor %}
+      </ul>
+    {% else %}<p class="sk-empty">Bugun jadvalda dars yo‘q.</p>{% endif %}
+  </section>
+  <section class="card sk-section" id="jadval" aria-labelledby="sk-jadval">
+    <div class="card-h">{% icon 'calendar' 24 %}<h2 id="sk-jadval">Haftalik jadval</h2></div>
+    <div class="sk-week">
+      {% for i, kun, darslar in haftalik_jadval %}
+      <details {% if i == bugun.isoweekday or forloop.first and bugun.isoweekday == 7 %}open{% endif %}>
+        <summary>{{ kun }} <small>{{ darslar|length }} ta dars</small></summary>
+        {% if darslar %}<ul class="sk-lessons">
+          {% for d in darslar %}<li><span class="sk-time">{{ d.vaqt }}</span><span><strong>{{ d.fan.nomi }}</strong><small>{{ d.oqituvchi|default_if_none:"O‘qituvchi ko‘rsatilmagan" }}</small></span><span class="sk-room">Xona {{ d.xona|default:"—" }}</span></li>{% endfor %}
+        </ul>{% else %}<p class="sk-empty">Dars kiritilmagan.</p>{% endif %}
+      </details>
+      {% endfor %}
+    </div>
+  </section>
+  <section class="card sk-section" id="baholar" aria-labelledby="sk-baholar">
+    <div class="card-h">{% icon 'book' 24 %}<h2 id="sk-baholar">Baholarim</h2></div>
+    {% if baholar %}
+    {% regroup baholar by semestr as semestrlar %}
+    <div class="sk-week">
+      {% for semestr in semestrlar %}<details {% if forloop.first %}open{% endif %}>
+        <summary>{{ semestr.grouper }}-semestr <small>{{ semestr.list|length }} ta baho</small></summary>
+        <ul class="sk-results">{% for b in semestr.list %}<li><span><strong>{{ b.fan.nomi }}</strong><small>{{ b.sana|date:"d.m.Y" }}</small></span><span class="sk-score">{{ b.ball }}/100 · {{ b.harf }}</span></li>{% endfor %}</ul>
+      </details>{% endfor %}
+    </div>
+    {% else %}<p class="sk-empty">Hozircha baholar kiritilmagan.</p>{% endif %}
+  </section>
+  <section class="card sk-section" id="davomat" aria-labelledby="sk-davomat">
+    <div class="card-h">{% icon 'check' 24 %}<h2 id="sk-davomat">Davomatim</h2></div>
+    <div class="sk-summary"><span>Jami qoldirilgan: <b>{{ qoldirilgan }}</b></span><span>Sababsiz: <b>{{ sababsiz }}</b></span></div>
+    {% if davomat %}
+      {% if qoldirilgan > 20 %}<p class="sk-empty">Oxirgi 20 ta qayd ko‘rsatilgan.</p>{% endif %}
+      <ul class="sk-results">{% for a in davomat %}<li><span><strong>{{ a.dars.fan.nomi }}</strong><small>{{ a.sana|date:"d.m.Y" }}</small></span><span class="badge sm {% if a.sababli %}green{% else %}orange{% endif %}">{% if a.sababli %}Sababli{% else %}Sababsiz{% endif %}</span></li>{% endfor %}</ul>
+    {% else %}<p class="sk-empty">Qoldirilgan darslar bo‘yicha qayd yo‘q.</p>{% endif %}
+  </section>
+{% else %}
+  <section class="card sk-section"><div class="card-h"><h1>Talaba kabineti</h1></div>
+    <p class="sk-empty">Akkauntingizga talaba profili biriktirilmagan. Universitet administratoriga murojaat qiling.</p></section>
+{% endif %}
+</div>
+{% endblock %}

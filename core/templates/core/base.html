@@ -23,6 +23,14 @@
     </div>
   </a>
   <ul class="nav">
+    {% if talaba_portali %}
+    <li><a href="{% url 'talaba_kabinet' %}" class="{% if request.resolver_match.url_name == 'talaba_kabinet' %}active{% endif %}">{% icon 'home' 22 %}<span>Kabinetim</span></a></li>
+    <li><a href="{% url 'talaba_kabinet' %}#jadval">{% icon 'calendar' 22 %}<span>Dars jadvali</span></a></li>
+    <li><a href="{% url 'talaba_kabinet' %}#baholar">{% icon 'book' 22 %}<span>Baholar</span></a></li>
+    <li><a href="{% url 'talaba_kabinet' %}#davomat">{% icon 'check' 22 %}<span>Davomat</span></a></li>
+    {% elif request.cheklangan_rol %}
+    <li><a href="{% url 'rol_panel' %}" class="active">{% icon 'home' 22 %}<span>Ish maydonim</span></a></li>
+    {% else %}
     {% with u=url_name %}
     <li class="nav-group" data-grp="asosiy"><button type="button">Asosiy {% icon 'chevron-down' 14 '' 2.4 %}</button><ul>
       <li><a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}" title="Boshqaruv paneli">{% icon 'home' 22 '' 1.8 %}<span>Boshqaruv paneli</span></a></li>
@@ -46,6 +54,7 @@
       <li><a href="{% url 'admin_panel' %}" class="{% if u == 'admin_panel' or u|slice:':12' == 'foydalanuvch' %}active{% endif %}" title="Sozlamalar">{% icon 'settings' 22 '' 1.8 %}<span>Sozlamalar</span></a></li>
     </ul></li>
     {% endwith %}
+    {% endif %}
   </ul>
   <button class="nav-collapse" id="navCollapse" type="button">{% icon 'chevrons-left' 20 %}<span>Menyuni yopish</span></button>
 </aside>
@@ -54,14 +63,14 @@
 <div class="main">
   <header class="topbar">
     <button class="bell hamburger" id="navToggle" type="button" aria-label="Menyu">{% icon 'menu' 24 '' 2 %}</button>
-    <form class="gsearch" action="{% url 'qidiruv' %}" method="get" role="search">
+    {% if not request.cheklangan_rol %}<form class="gsearch" action="{% url 'qidiruv' %}" method="get" role="search">
       {% icon 'search' 22 %}
       <input type="search" aria-label="Sayt bo‘yicha qidiruv" id="gsearch" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% block search_ph %}Qidirish (talaba, guruh, yo'nalish va  h.k.){% endblock %}" autocomplete="off">
       <span class="kbd">Ctrl + K</span>
-    </form>
+    </form>{% endif %}
     <div class="top-right">
       <button class="bell" id="themeToggle" aria-label="Ko'rinish rejimi" title="Yorug' / qorong'i rejim"><span class="only-light">{% icon 'moon' 24 '' 1.8 %}</span><span class="only-dark">{% icon 'sun' 24 '' 1.8 %}</span></button>
-      {% if sozlamalar.tizim_xabarlari or sozlamalar.zaxira_xabari %}<div class="dropdown">
+      {% if not request.cheklangan_rol %}{% if sozlamalar.tizim_xabarlari or sozlamalar.zaxira_xabari %}<div class="dropdown">
         <button class="bell" data-toggle aria-label="Bildirishnomalar">{% icon 'bell' 26 '' 1.8 %}{% if bildirishnomalar %}<span class="dot"></span>{% endif %}</button>
         <div class="menu notif">
           {% if sozlamalar.zaxira_xabari and zaxira_ogohlantirish %}<a class="n-item" href="{% url 'admin_panel' %}"><span class="badge sm orange">Zaxira</span><span>{{ zaxira_ogohlantirish }}<small>Admin va sozlamalar</small></span></a>{% endif %}
@@ -74,20 +83,21 @@
           {% empty %}<div class="empty">Bildirishnoma yo'q</div>{% endfor %}
           <a class="fw-6" href="{% url 'harakatlar' %}" style="justify-content:center;color:var(--primary)">Barchasini ko'rish</a>{% endif %}
         </div>
-      </div>{% endif %}
+      </div>{% endif %}{% endif %}
       <span class="vsep"></span>
       <div class="dropdown">
         <button class="user" type="button" aria-label="Hisob menyusi" data-toggle>
           <span class="avatar-lg">
             <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" fill="#dfe7f3"/><path d="M8 56c2-11 10-15 20-15s18 4 20 15z" fill="#1d2b45"/><path d="M24 41h8l-4 9z" fill="#fff"/><path d="M27 43h2l1 8-2 3-2-3z" fill="#2457b3"/><rect x="24" y="33" width="8" height="9" rx="3" fill="#e9b99a"/><ellipse cx="28" cy="25" rx="9" ry="11" fill="#f2c7a8"/><path d="M18.5 24c-1-9 4-13 9.5-13s10.5 3 9.5 13c-1-5-4-7-9.5-7s-8.5 2-9.5 7z" fill="#2a1d17"/></svg>
           </span>
-          <span><b>{{ request.user.get_full_name|default:request.user.username|capfirst }}</b><small>{% if request.user.is_superuser %}Tizim ma'muri{% else %}{{ foydalanuvchi_roli }}{% endif %}</small></span>
+          <span><b>{{ request.user.get_full_name|default:request.user.username|capfirst }}</b><small>{% if request.user.is_superuser %}Tizim ma'muri{% else %}{{ request.cheklangan_rol|default:foydalanuvchi_roli }}{% endif %}</small></span>
           {% icon 'chevron-down' 22 %}
         </button>
         <div class="menu">
-          <a href="{% url 'admin_panel' %}">{% icon 'settings' 18 %} Admin va sozlamalar</a>
+          {% if not request.cheklangan_rol %}<a href="{% url 'admin_panel' %}">{% icon 'settings' 18 %} Admin va sozlamalar</a>
           <a href="{% url 'admin:index' %}">{% icon 'database' 18 %} Ma'lumotlar bazasi (Django admin)</a>
-          <a href="{% url 'admin:password_change' %}">{% icon 'lock' 18 %} Parolni o'zgartirish</a>
+          <a href="{% url 'admin:password_change' %}">{% icon 'lock' 18 %} Parolni o'zgartirish</a>{% elif talaba_portali %}
+          <a href="{% url 'talaba_kabinet_parol' %}">{% icon 'lock' 18 %} Parolni o‘zgartirish</a>{% endif %}
           <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="danger">{% icon 'logout' 18 %} Chiqish</button></form>
         </div>
       </div>

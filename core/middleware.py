@@ -2,9 +2,11 @@ import zoneinfo
 from ipaddress import ip_address
 
 from django.http import HttpResponseForbidden
+from django.shortcuts import redirect
 from django.utils import timezone
 
 from .models import TizimSozlamalari
+from .roles import TALABA, cheklangan_rol
 
 
 def _ip(request):
@@ -45,3 +47,19 @@ class SozlamalarMiddleware:
             # Faolsizlik muddati: har bir so'rovda yangilanadi
             request.session.set_expiry(s.sessiya_daqiqa * 60)
         return self.get_response(request)
+
+    def process_view(self, request, view_func, view_args, view_kwargs):
+        request.cheklangan_rol = cheklangan_rol(request.user)
+        if not request.cheklangan_rol:
+            return None
+        name = request.resolver_match.view_name
+        if name in {"login", "logout", "manifest", "service_worker"}:
+            return None
+        if name == "talaba_kabinet_parol" and request.cheklangan_rol == TALABA:
+            return None
+        if request.method in {"GET", "HEAD"}:
+            if name == "dashboard":
+                return redirect("talaba_kabinet" if request.cheklangan_rol == TALABA else "rol_panel")
+            if name == ("talaba_kabinet" if request.cheklangan_rol == TALABA else "rol_panel"):
+                return None
+        return HttpResponseForbidden("Ushbu bo‘lim sizning rolingiz uchun ochiq emas.")

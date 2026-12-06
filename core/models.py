@@ -9,6 +9,7 @@ Sxema 3NF (uchinchi normal shakl) talablariga mos loyihalangan:
   * takrorlanuvchi ma'lumotlar (viloyat, tuman, o'quv yili, xodim) alohida
     ma'lumotnoma jadvallariga ajratilgan.
 """
+from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
 from django.db import models
 from django.db.models import Q
@@ -297,6 +298,19 @@ class Talaba(models.Model):
     @property
     def initsial(self):
         return (self.familiya[:1] + self.ism[:1]).upper()
+
+
+class TalabaKirish(models.Model):
+    """Bitta kirish akkaunti faqat bitta talaba yozuviga tegishli."""
+    foydalanuvchi = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="talaba_kirish",
+        verbose_name="Kirish akkaunti",
+    )
+    talaba = models.OneToOneField(Talaba, on_delete=models.CASCADE, related_name="kirish_akkaunti")
+
+    class Meta:
+        verbose_name = "Talaba kirish akkaunti"
+        verbose_name_plural = "Talaba kirish akkauntlari"
 
 
 # ---------------------------------------------------------------------------

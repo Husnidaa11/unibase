@@ -4,6 +4,11 @@ from functools import wraps
 from django.contrib import messages
 from django.shortcuts import redirect
 
+HISOBOTCHI = "Hisobot kuzatuvchisi"
+AKADEMIK = "Akademik kuzatuvchi"
+TALABA = "Talaba"
+CHEKLANGAN_ROLLAR = (TALABA, HISOBOTCHI, AKADEMIK)
+
 ROLLAR = {
     "Administrator": {
         "tavsif": "To'liq tizim boshqaruvi, barcha modullar va sozlamalar",
@@ -27,6 +32,18 @@ ROLLAR = {
         "ikonka": "user-cog", "rang": "orange",
         "ruxsatlar": ["view_*", "add_talaba", "change_talaba", "add_hisobot", "add_davomat"],
     },
+    TALABA: {
+        "tavsif": "Shaxsiy kabinet: profil, guruh jadvali, baholar va davomat.",
+        "ikonka": "cap", "rang": "blue", "ruxsatlar": [],
+    },
+    HISOBOTCHI: {
+        "tavsif": "Fakultetlar boʻyicha jamlangan hisobotlar. Faqat koʻrish.",
+        "ikonka": "bars", "rang": "violet", "ruxsatlar": [],
+    },
+    AKADEMIK: {
+        "tavsif": "Fakultetlar, kafedralar va taʼlim yoʻnalishlari. Faqat koʻrish.",
+        "ikonka": "book", "rang": "green", "ruxsatlar": [],
+    },
 }
 
 
@@ -46,6 +63,20 @@ def rollarni_yarat(**kwargs):
                     kodlar.add(p)
             perms = core.filter(codename__in=kodlar)
         g.permissions.set(perms)
+
+
+def cheklangan_rol(user):
+    """Cheklangan rol boshqa oddiy guruh bilan tasodifan qoʻshilsa ham cheklov qoladi."""
+    if not user.is_authenticated or user.is_superuser:
+        return None
+    names = set(user.groups.filter(name__in=CHEKLANGAN_ROLLAR).values_list("name", flat=True))
+    if TALABA in names:
+        return TALABA
+    # Guruh tasodifan olib tashlansa ham bogʻlangan akkauntga kengroq kirish berilmaydi.
+    from .models import TalabaKirish
+    if TalabaKirish.objects.filter(foydalanuvchi=user).exists():
+        return TALABA
+    return next((name for name in CHEKLANGAN_ROLLAR if name in names), None)
 
 
 def foydalanuvchi_roli(user):

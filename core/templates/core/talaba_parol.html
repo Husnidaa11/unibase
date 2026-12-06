@@ -1,0 +1,12 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Parolni o‘zgartirish{% endblock %}
+{% block content %}
+<div class="page-head"><span class="ph-icon">{% icon 'lock' 32 %}</span><div><h1>Parolni o‘zgartirish</h1><p>Faqat o‘z akkauntingiz parolini yangilaysiz.</p></div></div>
+<form class="card" method="post" style="max-width:560px">
+  <div class="card-b">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="form-actions"><a class="btn btn-ghost" href="{% url 'talaba_kabinet' %}">Orqaga</a><button class="btn btn-primary" type="submit">Parolni saqlash</button></div>
+  </div>
+</form>
+{% endblock %}

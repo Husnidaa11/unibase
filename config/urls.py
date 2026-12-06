@@ -5,6 +5,8 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from core import views as v
+from core.views_roles import rol_panel
+from core.views_student import TalabaParolView, UniBaseLoginView, talaba_kabinet
 from core.forms import KirishForm
 
 admin.site.site_header = "UniBase — Administrator"
@@ -13,10 +15,13 @@ admin.site.index_title = "Ma'lumotlar bazasini boshqarish"
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("kirish/", auth_views.LoginView.as_view(template_name="registration/login.html", authentication_form=KirishForm), name="login"),
+    path("kirish/", UniBaseLoginView.as_view(template_name="registration/login.html", authentication_form=KirishForm), name="login"),
     path("chiqish/", auth_views.LogoutView.as_view(), name="logout"),
 
     path("", v.dashboard, name="dashboard"),
+    path("ish-maydonim/", rol_panel, name="rol_panel"),
+    path("kabinet/", talaba_kabinet, name="talaba_kabinet"),
+    path("kabinet/parol/", TalabaParolView.as_view(), name="talaba_kabinet_parol"),
     path("yil/", v.yil_tanlash, name="yil_tanlash"),
     path("qidiruv/", v.qidiruv, name="qidiruv"),
 

@@ -4,7 +4,7 @@ from pathlib import Path
 from django.conf import settings
 
 from .models import OquvYili, TalabaHarakati
-from .roles import foydalanuvchi_roli
+from .roles import TALABA, foydalanuvchi_roli
 
 
 def _zaxira_ogohlantirish():
@@ -21,6 +21,9 @@ def umumiy(request):
     sozlamalar = getattr(request, "sozlamalar", None)
     if not request.user.is_authenticated:
         return {"sozlamalar": sozlamalar}
+    if getattr(request, "cheklangan_rol", None):
+        return {"sozlamalar": sozlamalar, "foydalanuvchi_roli": request.cheklangan_rol,
+                "talaba_portali": request.cheklangan_rol == TALABA}
     yillar = list(OquvYili.objects.order_by("-boshlanish"))
     joriy = next((y for y in yillar if y.joriy), yillar[0] if yillar else None)
     tanlangan = joriy
