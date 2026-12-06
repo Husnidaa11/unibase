@@ -14,11 +14,11 @@
 <form class="card sr-params" method="get"><input type="hidden" name="tab" value="yarat">
   <div class="card-h" style="padding-bottom:4px">{% icon 'filter' 20 '' 1.8 %}<h3 style="font-size:18px">Hisobot parametrlari</h3></div>
   <div class="card-b sr-grid">
-    <div class="field"><label>Fakultet</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'landmark' 17 '' 1.8 %}</span><select name="fakultet" data-autosubmit><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if p.fakultet.pk == f.pk %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Kurs</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'layers' 17 '' 1.8 %}</span><select name="kurs"><option value="">Barcha kurslar</option>{% for k in "12345" %}<option value="{{ k }}" {% if p.kurs == k %}selected{% endif %}>{{ k }}-kurs</option>{% endfor %}<option value="mag" {% if p.kurs == 'mag' %}selected{% endif %}>Magistratura</option></select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Ta'lim yo'nalishi</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'book' 17 '' 1.8 %}</span><select name="yonalish"><option value="">Barcha yo'nalishlar</option>{% for y in yonalishlar %}<option value="{{ y.pk }}" {% if p.yonalish.pk == y.pk %}selected{% endif %}>{{ y.nomi }} ({{ y.get_daraja_display|slice:':3' }}.)</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Ta'lim shakli</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'cap' 17 '' 1.8 %}</span><select name="shakl"><option value="">Barchasi</option><option value="kunduzgi" {% if p.shakl == 'kunduzgi' %}selected{% endif %}>Kunduzgi</option><option value="sirtqi" {% if p.shakl == 'sirtqi' %}selected{% endif %}>Sirtqi</option><option value="kechki" {% if p.shakl == 'kechki' %}selected{% endif %}>Kechki</option></select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Davr</label><div class="date-range">{% icon 'calendar' 17 %}<input type="date" name="dan" value="{{ p.dan|date:'Y-m-d' }}"><span>—</span><input type="date" name="gacha" value="{{ p.gacha|date:'Y-m-d' }}"></div></div>
+    <div class="field"><label>Fakultet</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'landmark' 17 '' 1.8 %}</span><select aria-label="Fakultet" name="fakultet" data-autosubmit><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if p.fakultet.pk == f.pk %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Kurs</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'layers' 17 '' 1.8 %}</span><select aria-label="Kurs" name="kurs"><option value="">Barcha kurslar</option>{% for k in "12345" %}<option value="{{ k }}" {% if p.kurs == k %}selected{% endif %}>{{ k }}-kurs</option>{% endfor %}<option value="mag" {% if p.kurs == 'mag' %}selected{% endif %}>Magistratura</option></select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Ta'lim yo'nalishi</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'book' 17 '' 1.8 %}</span><select aria-label="Ta’lim yo‘nalishi" name="yonalish"><option value="">Barcha yo'nalishlar</option>{% for y in yonalishlar %}<option value="{{ y.pk }}" {% if p.yonalish.pk == y.pk %}selected{% endif %}>{{ y.nomi }} ({{ y.get_daraja_display|slice:':3' }}.)</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Ta'lim shakli</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'cap' 17 '' 1.8 %}</span><select aria-label="Ta’lim shakli" name="shakl"><option value="">Barchasi</option><option value="kunduzgi" {% if p.shakl == 'kunduzgi' %}selected{% endif %}>Kunduzgi</option><option value="sirtqi" {% if p.shakl == 'sirtqi' %}selected{% endif %}>Sirtqi</option><option value="kechki" {% if p.shakl == 'kechki' %}selected{% endif %}>Kechki</option></select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Davr</label><div class="date-range">{% icon 'calendar' 17 %}<input type="date" aria-label="Boshlanish sanasi" name="dan" value="{{ p.dan|date:'Y-m-d' }}"><span>—</span><input type="date" aria-label="Tugash sanasi" name="gacha" value="{{ p.gacha|date:'Y-m-d' }}"></div></div>
     <div class="field" style="align-self:end"><button class="btn btn-primary btn-lg w-100">{% icon 'play' 15 %} Hisobotni yaratish</button></div>
   </div>
 </form>
@@ -54,7 +54,7 @@
       {% for r in page %}<tr><td>{{ page.start_index|add:forloop.counter0 }}</td><td>{{ r.fakultet }}</td><td>{{ r.yonalish }}</td><td class="nowrap">{{ r.kurs }}</td>
         <td class="c">{{ r.guruh }}</td><td class="c"><b>{{ r.n|son }}</b></td><td class="c">{{ r.grant }}</td><td class="c">{{ r.kontrakt }}</td><td class="c">{{ r.erkak }}</td><td class="c">{{ r.ayol }}</td>
         <td class="nowrap">{{ r.ulush|floatformat:1 }}% <span class="bar" style="width:70px"><i style="width:{% widthratio r.ulush 10 100 %}%;background:#2f80ff"></i></span></td></tr>
-      {% empty %}<tr><td colspan="11" class="empty">Tanlangan parametrlar bo'yicha talaba topilmadi</td></tr>{% endfor %}
+      {% empty %}<tr><td colspan="11" class="empty">Tanlangan parametrlar bo'yicha talaba topilmadi. <a href="{% url 'smart_reports' %}?tab=yarat">Filtrlarni tozalash</a></td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
@@ -78,11 +78,11 @@
   <form class="card" method="post" action="{% url 'reja_qosh' %}">{% csrf_token %}
     <div class="card-h">{% icon 'plus' 22 %}<h3>Yangi avtomatik hisobot</h3></div>
     <div class="card-b stack-12">
-      <div class="field"><label>Nomi</label><input class="input" name="nomi" placeholder="Masalan: Haftalik kontingent"></div>
-      <div class="field"><label>Hisobot turi</label><select name="turi">{% for k, v in turlar %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
-      <div class="field"><label>Fakultet</label><select name="fakultet"><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}">{{ f.nomi }}</option>{% endfor %}</select></div>
-      <div class="form-grid" style="gap:12px"><div class="field"><label>Davriylik</label><select name="davr">{% for k, v in davrlar %}<option value="{{ k }}" {% if k == 'haftalik' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
-        <div class="field"><label>Format</label><select name="format"><option value="pdf">PDF</option><option value="xlsx">Excel</option></select></div></div>
+      <div class="field"><label>Nomi</label><input class="input" aria-label="Hisobot nomi" name="nomi" placeholder="Masalan: Haftalik kontingent"></div>
+      <div class="field"><label>Hisobot turi</label><select aria-label="Hisobot turi" name="turi">{% for k, v in turlar %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+      <div class="field"><label>Fakultet</label><select aria-label="Fakultet" name="fakultet"><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}">{{ f.nomi }}</option>{% endfor %}</select></div>
+      <div class="form-grid" style="gap:12px"><div class="field"><label>Davriylik</label><select aria-label="Davriylik" name="davr">{% for k, v in davrlar %}<option value="{{ k }}" {% if k == 'haftalik' %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></div>
+        <div class="field"><label>Format</label><select aria-label="Format" name="format"><option value="pdf">PDF</option><option value="xlsx">Excel</option></select></div></div>
       <button class="btn btn-primary">{% icon 'check' 18 %} Rejalashtirish</button>
     </div></form>
 </div>

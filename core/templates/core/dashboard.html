@@ -44,7 +44,12 @@
   <div class="card">
     <div class="card-h">{% icon 'trend' 22 %}<h3 class="fs-17">Talabalar qabuli (enrollment) dinamikasi</h3>
       <div class="right"><span class="badge gray sm">So'nggi 5 yil</span></div></div>
-    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chDin"></canvas></div></div>
+    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chDin"></canvas></div>
+      <details class="mt-12">
+        <summary>Grafik qiymatlari</summary>
+        <ul id="chDinValues"></ul>
+      </details>
+    </div>
   </div>
   <div class="card">
     <div class="card-h">{% icon 'pie' 22 %}<h3>To'lov turiga ko'ra taqsimot</h3></div>
@@ -58,7 +63,12 @@
   </div>
   <div class="card">
     <div class="card-h">{% icon 'bars' 22 '' 2.4 %}<h3>Fakultetlar kesimida talabalar soni</h3></div>
-    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chFak"></canvas></div></div>
+    <div class="card-b"><div class="chart-box" style="height:200px"><canvas id="chFak"></canvas></div>
+      <details class="mt-12">
+        <summary>Grafik qiymatlari</summary>
+        <ul id="chFakValues"></ul>
+      </details>
+    </div>
   </div>
 </div>
 
@@ -95,6 +105,22 @@
 {% block scripts %}
 <script>
   var din = {{ ch_dinamika|safe }}, fak = {{ ch_fak|safe }};
+  const numberFormat = new Intl.NumberFormat("uz-UZ");
+  function showChartValues(id, series) {
+    const list = document.getElementById(id);
+    series.labels.forEach(function (label, index) {
+      const item = document.createElement("li");
+      item.textContent = label + " — " + numberFormat.format(series.data[index]);
+      list.appendChild(item);
+    });
+    if (!list.children.length) {
+      const item = document.createElement("li");
+      item.textContent = "Ma’lumot yo‘q";
+      list.appendChild(item);
+    }
+  }
+  showChartValues("chDinValues", din);
+  showChartValues("chFakValues", fak);
   var vmin = Math.min.apply(null, din.data), vmax = Math.max.apply(null, din.data);
   UB.line("chDin", din.labels, din.data, {min: Math.max(0, Math.floor(vmin * 0.75 / 2000) * 2000), max: Math.ceil(vmax * 1.1 / 2000) * 2000, step: 2000, xSize: 11.5});
   UB.donut("chTolov", ["Grant", "Kontrakt"], {{ ch_tolov|safe }}, ["#0f4fc4", "#9fcbf7"], {cutout: 0, rotation: 200, dark: [1], labelSize: 16});

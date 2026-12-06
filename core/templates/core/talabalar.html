@@ -1,23 +1,38 @@
 {% extends "core/base.html" %}{% load ui %}
 {% block title %}Talabalar{% endblock %}
 {% block content %}
+<style>
+  .student-cards { display: none; }
+  .student-list { min-width: 0; }
+  @media (max-width: 1050px) {
+    .student-layout { grid-template-columns: minmax(0, 1fr) !important; }
+  }
+  @media (max-width: 760px) {
+    .student-table { display: none; }
+    .student-cards { display: grid; gap: 10px; padding: 12px; }
+    .student-cards article { padding: 14px; }
+    .student-cards p { margin: 8px 0; }
+    .student-cards .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  }
+</style>
 <div class="page-head" style="margin-bottom:14px">
   <span class="ph-icon" style="background:#e2ecfb;border-radius:50%;width:46px;height:46px;display:grid;place-items:center;margin-top:0">{% icon 'users' 28 %}</span>
   <div><h1 style="font-size:30px">Talabalar</h1><p>Talabalar haqidagi ma'lumotlarni boshqarish</p></div>
 </div>
 
 <form class="card" method="get" style="display:flex;gap:16px;padding:16px 18px;margin-bottom:18px;align-items:center;flex-wrap:wrap">
-  <div class="search-in" style="flex:1.7;min-width:220px">{% icon 'search' 20 %}<input class="input" name="q" value="{{ request.GET.q }}" placeholder="Talaba F.I.Sh. yoki ID bo'yicha qidirish"></div>
-  <span class="sel" style="flex:.8;min-width:130px"><select name="fakultet" data-autosubmit><option value="">Fakultet</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.qisqa_nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
-  <span class="sel" style="flex:.8;min-width:130px"><select name="guruh" data-autosubmit><option value="">Guruh</option>{% for g in guruhlar %}<option value="{{ g.pk }}" {% if request.GET.guruh == g.pk|stringformat:'s' %}selected{% endif %}>{{ g.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
-  <span class="sel f-1" style="min-width:140px"><select name="shakl" data-autosubmit><option value="">Ta'lim shakli</option>{% for k, v in shakllar %}<option value="{{ k }}" {% if request.GET.shakl == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
-  <span class="sel" style="flex:1.1;min-width:150px"><select name="tolov" data-autosubmit><option value="">Grant/Kontrakt</option>{% for k, v in tolovlar %}<option value="{{ k }}" {% if request.GET.tolov == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
-  <span class="sel" style="flex:.8;min-width:120px"><select name="holat" data-autosubmit><option value="">Holat</option>{% for k, v in holatlar %}<option value="{{ k }}" {% if request.GET.holat == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <div class="search-in" style="flex:1.7;min-width:220px">{% icon 'search' 20 %}<input class="input" type="search" aria-label="Talaba F.I.Sh. yoki ID" name="q" value="{{ request.GET.q }}" placeholder="Talaba F.I.Sh. yoki ID bo'yicha qidirish"></div>
+  <span class="sel" style="flex:.8;min-width:130px"><select aria-label="Fakultet" name="fakultet" data-autosubmit><option value="">Fakultet</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if request.GET.fakultet == f.pk|stringformat:'s' %}selected{% endif %}>{{ f.qisqa_nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel" style="flex:.8;min-width:130px"><select aria-label="Guruh" name="guruh" data-autosubmit><option value="">Guruh</option>{% for g in guruhlar %}<option value="{{ g.pk }}" {% if request.GET.guruh == g.pk|stringformat:'s' %}selected{% endif %}>{{ g.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel f-1" style="min-width:140px"><select aria-label="Ta’lim shakli" name="shakl" data-autosubmit><option value="">Ta'lim shakli</option>{% for k, v in shakllar %}<option value="{{ k }}" {% if request.GET.shakl == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel" style="flex:1.1;min-width:150px"><select aria-label="To‘lov turi" name="tolov" data-autosubmit><option value="">Grant/Kontrakt</option>{% for k, v in tolovlar %}<option value="{{ k }}" {% if request.GET.tolov == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <span class="sel" style="flex:.8;min-width:120px"><select aria-label="Talaba holati" name="holat" data-autosubmit><option value="">Holat</option>{% for k, v in holatlar %}<option value="{{ k }}" {% if request.GET.holat == k %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span>
+  <button class="btn btn-primary" type="submit">Qidirish</button>
   <a class="btn btn-primary" href="{% url 'talaba_yangi' %}">{% icon 'plus' 20 %} Yangi talaba</a>
 </form>
 
-<div class="grid" style="grid-template-columns:minmax(0,1fr) 404px;align-items:start">
-  <div class="card">
+<div class="grid student-layout" style="grid-template-columns:minmax(0,1fr) 404px;align-items:start">
+  <div class="card student-list">
     <div class="card-h pb-12">{% icon 'users' 24 %}<h3>Talabalar ro'yxati</h3>
       <span class="badge blue fs-14">Jami:&nbsp;<b class="fw-7">{{ topildi|son }} ta</b></span>
       <div class="right dropdown">
@@ -28,7 +43,7 @@
         </div>
       </div>
     </div>
-    <div class="table-wrap" style="padding:0 8px">
+    <div class="table-wrap student-table" style="padding:0 8px">
       <table class="t fs-14">
         <thead><tr><th>№</th><th>F.I.Sh.</th><th>Talaba ID</th><th>Fakultet</th><th>Guruh</th><th>Yo'nalish</th><th class="c" style="padding:11px 4px">Kurs</th><th class="c">To'lov turi</th><th class="c">Holati</th><th class="c">Amallar</th></tr></thead>
         <tbody>
@@ -55,11 +70,33 @@
                 </div></span>
             </td>
           </tr>
-        {% empty %}<tr><td colspan="10" class="empty">Hech narsa topilmadi</td></tr>{% endfor %}
+        {% empty %}<tr><td colspan="10" class="empty">Talaba topilmadi. <a href="{% url 'talabalar' %}">Filtrlarni tozalash</a></td></tr>{% endfor %}
         </tbody>
       </table>
     </div>
-    {% include "core/_pager.html" with birlik="talaba" %}
+    <div class="student-cards">
+      {% for t in page %}
+        <article class="card">
+          <h4>{{ t.familiya }} {{ t.ism }} {{ t.otasining_ismi }}</h4>
+          <p>{{ t.guruh.nomi }} · {{ t.guruh.kurs }}-kurs · ID {{ t.talaba_id }}</p>
+          <p><span class="badge {{ t.holati|badge_rang }}">{{ t.get_holati_display }}</span></p>
+          <div class="actions">
+            <a class="btn btn-primary" href="{% url 'talaba_detail' t.pk %}">Profilni ochish</a>
+            {% if perms.core.change_talaba %}<a class="btn btn-ghost" href="{% url 'talaba_edit' t.pk %}">Tahrirlash</a>{% endif %}
+            <details>
+              <summary>Boshqa amallar</summary>
+              <p><a href="{% url 'harakat_yangi' %}?turi=guruh&talaba={{ t.pk }}">Guruhni o'zgartirish</a></p>
+              <p><a href="{% url 'harakat_yangi' %}?turi=tatil&talaba={{ t.pk }}">Akademik ta'til</a></p>
+              <p><a href="{% url 'harakat_yangi' %}?turi=chetlatish&talaba={{ t.pk }}">Chetlatish</a></p>
+              {% if perms.core.delete_talaba %}<button class="btn danger" type="button" data-confirm="{% url 'talaba_delete' t.pk %}" data-text="{{ t.fish }} bazadan butunlay o'chiriladi.">O'chirish</button>{% endif %}
+            </details>
+          </div>
+        </article>
+      {% empty %}
+        <p class="empty">Talaba topilmadi. <a href="{% url 'talabalar' %}">Filtrlarni tozalash</a></p>
+      {% endfor %}
+    </div>
+    {% if page.paginator.count %}{% include "core/_pager.html" with birlik="talaba" %}{% endif %}
   </div>
 
   <div class="grid" style="gap:18px">
