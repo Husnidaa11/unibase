@@ -17,8 +17,8 @@
     <label class="cam no-print" title="Rasmni yangilash">{% icon 'camera' 18 %}<input type="file" name="rasm" accept="image/*" onchange="this.form.submit()"></label>
   </form>
   <div class="pf2-info">
-    {% if not t.rasm %}<span class="badge gray sm">AI portreti</span>{% endif %}
     <div class="pf2-name"><h1>{{ t.fish }}</h1><span class="c-pri">{% icon 'verified' 24 %}</span>
+      {% if not t.rasm %}<span class="badge gray sm">AI portreti</span>{% endif %}
       <span class="badge {{ t.holati|badge_rang }} fs-14">● {% if t.holati == 'faol' %}Faol talaba{% else %}{{ t.get_holati_display }}{% endif %}</span></div>
     <div class="pf2-ids"><span>Talaba ID: <b class="chip">{{ t.talaba_id }}</b></span><span>JShShIR: <b class="chip">{{ t.jshshir }}</b>
       <button class="copy no-print" type="button" data-copy="{{ t.jshshir }}" title="Nusxalash">{% icon 'clipboard' 15 %}</button></span></div>

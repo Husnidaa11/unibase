@@ -693,10 +693,28 @@ table.cols{margin:8px 0 4px 8px;font-size:12.5px;border-collapse:collapse}table.
 .pf2-ids{display:flex;gap:22px;margin:10px 0 14px;color:var(--muted);font-size:15px;flex-wrap:wrap;align-items:center}
 .pf2-ids .chip{background:#e2ecfb;color:#1a4fb8;padding:3px 10px;border-radius:7px;font-weight:600}
 .copy{border:0;background:none;color:var(--muted);cursor:pointer;vertical-align:middle}
-.pf2-facts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.pf2-facts>div{display:flex;gap:8px;padding:10px 12px;border-right:1px solid var(--line);font-size:14px;font-weight:600;align-items:flex-start}
-.pf2-facts>div:last-child{border-right:0}.pf2-facts .ic{color:#2563eb;margin-top:2px}
-.pf2-facts small{display:block;font-weight:500;color:var(--muted);font-size:12.5px}
+.pf2-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 142px), 1fr));
+  gap: 1px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--line);
+  overflow: hidden;
+}
+.pf2-facts > div {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  align-items: flex-start;
+  background: var(--card);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.pf2-facts > div > span { min-width: 0; overflow-wrap: anywhere; }
+.pf2-facts .ic { color: #2563eb; margin-top: 2px; }
+.pf2-facts small { display: block; font-weight: 500; color: var(--muted); font-size: 12.5px; }
 .fin{padding:1px 8px;border-radius:6px}.fin.grant{background:#fdf0c4;color:#8a6200}.fin.kontrakt{background:#d9e8fd;color:#1a4fb8}
 .pf2-qr{display:flex;gap:16px;align-items:center;background:linear-gradient(120deg,#5b7cfa,#7b5cf0);color:#fff;border-radius:16px;padding:16px 18px;align-self:stretch}
 .pf2-qr img{background:#fff;border-radius:10px;padding:6px}
@@ -731,11 +749,10 @@ table.cols{margin:8px 0 4px 8px;font-size:12.5px;border-collapse:collapse}table.
 .feed li>div{flex:1;min-width:0}.feed b{display:block;font-size:14px}.feed small{color:var(--muted);font-size:12.5px}
 .feed time{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
 .note{border:1px solid var(--line);border-radius:10px;padding:10px 14px}.note>div{display:flex;justify-content:space-between}.note time{color:var(--muted);font-size:12.5px}.note p{margin:6px 0 0}
-@media (max-width:1400px){.pf2-grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.pf2-grid>.pf2-col:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}.pf2-facts{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:1400px){.pf2-grid{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}.pf2-grid>.pf2-col:last-child{grid-column:1/-1;grid-template-columns:1fr 1fr}}
 @media (max-width:760px){.pf2-head{grid-template-columns:1fr}.pf2-grid,.pf2-two{grid-template-columns:1fr}.road{overflow-x:auto}.rd{min-width:90px}}
 @media print{.sidebar,.topbar,.no-print,.nav-shade{display:none !important}.main{margin:0 !important}body{background:#fff}.card{box-shadow:none;border:1px solid #ddd;break-inside:avoid}}
 .kv>div{white-space:nowrap}.pf2-col>.card,.pf2-two>.card{min-width:0;overflow:hidden}
-.pf2-facts>div{min-width:0;font-size:13.5px}.pf2-facts small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* Smart Data Control 2.0 */
 .sdc2-top{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.5fr);margin-bottom:18px;align-items:stretch}
 .sdc2-tiles{display:grid;gap:12px}
@@ -989,7 +1006,7 @@ html.nav-yopiq .nav-group>button{display:none}html.nav-yopiq .nav-group.yopiq>ul
   .chart-box[style*="width"]{margin:0 auto}
   .pf2-btns{flex-wrap:wrap;width:100%}.pf2-btns .btn{flex:1}
   .pf2-name h1{font-size:22px}.pf2-photo,.pf2-photo img,.pf2-ini{width:110px;height:110px;font-size:38px}
-  .pf2-facts{grid-template-columns:1fr 1fr}.pf2-qr{flex-wrap:wrap}
+  .pf2-qr{flex-wrap:wrap}
   .pf2-tabs a{padding:8px 10px;font-size:13.5px}
   .sr-grid,.rb-grid{grid-template-columns:1fr !important}.sr-kpis{grid-template-columns:1fr 1fr}
   .sr-tabs>a:not(.btn){padding:9px 10px;font-size:14px}
