@@ -1156,3 +1156,18 @@ html.nav-yopiq .nav-group>button{display:none}html.nav-yopiq .nav-group.yopiq>ul
     transition: none !important;
   }
 }
+
+/* Shared AI portrait sheet for students without an uploaded photo. */
+.ai-portrait {
+  width: var(--portrait-size);
+  height: var(--portrait-size);
+  background: var(--head) url("../img/student-ai-portraits.png") no-repeat;
+  background-size: 600% 600%;
+  background-position: var(--portrait-x) var(--portrait-y);
+}
+
+.pf2-photo .ai-portrait {
+  width: 100%;
+  height: 100%;
+  border-radius: 18px;
+}
