@@ -157,9 +157,11 @@ def avatar(person, size=34):
     rasm = getattr(person, "rasm", None)
     if rasm:
         return format_html('<img class="avatar" src="{}" width="{}" height="{}" alt="">', rasm.url, size, size)
-    if getattr(person, "talaba_id", None) and person.pk:
-        # The portrait sheet contains 36 equal tiles. The coprime stride spreads adjacent IDs.
-        row, column = divmod((person.pk * 17) % 36, 6)
+    gender = getattr(person, "jins", None)
+    if getattr(person, "talaba_id", None) and person.pk and gender in ("E", "A"):
+        # Each row of the portrait sheet alternates male and female portraits.
+        row, pair = divmod((person.pk * 17) % 18, 3)
+        column = pair * 2 + (1 if gender == "A" else 0)
         return format_html(
             '<span class="avatar ai-portrait" style="--portrait-size:{}px;--portrait-x:{}%;--portrait-y:{}%" '
             'role="img" aria-label="Sun’iy intellekt yaratgan portret" title="AI portreti"></span>',
