@@ -1,3 +1,6 @@
+from base64 import b64encode
+from hashlib import blake2s
+
 from django import template
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
@@ -151,12 +154,47 @@ def foiz(value, digits=1):
 AVATAR_COLORS = ["#2563eb", "#0891b2", "#7c3aed", "#db2777", "#059669", "#d97706", "#4f46e5", "#0d9488"]
 
 
+def _student_avatar(student):
+    """Create a stable illustrated placeholder without an external image service."""
+    digest = blake2s(str(student.pk).encode(), digest_size=8, person=b"unibase").digest()
+    hue = int.from_bytes(digest[:2], "big") % 360
+    accent = f"#{(student.pk * 0x9E3779) & 0xFFFFFF:06x}"
+    skin = ("#ffd9bb", "#efba96", "#cc8f68", "#9f624c")[digest[2] % 4]
+    hair = ("#2c2229", "#422b23", "#252a3b", "#54362e")[digest[3] % 4]
+    hairstyle = (
+        "M23 35Q18 11 40 11Q60 11 57 34Q47 29 42 22Q37 30 23 35Z",
+        "M22 35Q17 13 36 12Q50 4 57 19Q61 27 57 36L50 24Q38 32 22 35Z",
+        "M22 34Q17 24 23 18Q23 10 33 12Q40 5 47 12Q58 10 57 20Q63 23 57 35L52 28Q39 32 25 26Z",
+        "M22 39Q16 9 40 10Q63 9 57 40L53 34Q50 22 42 21Q36 31 24 33Z",
+    )[digest[4] % 4]
+    glasses = (
+        '<path d="M27 36h11v8H27zm15 0h11v8H42zm-4 3h4" '
+        'fill="none" stroke="#263246" stroke-width="1.5" stroke-linejoin="round"/>'
+        if digest[5] % 3 == 0 else ""
+    )
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+      <path fill="hsl({hue},52%,88%)" d="M0 0h80v80H0z"/>
+      <circle cx="40" cy="37" r="30" fill="hsl({hue},54%,94%)"/>
+      <path d="M12 80v-4c0-12 11-19 28-19s28 7 28 19v4z" fill="hsl({(hue + 38) % 360},46%,35%)"/>
+      <path d="M34 53h12v8q-6 8-12 0z" fill="{skin}"/>
+      <ellipse cx="40" cy="37" rx="17" ry="21" fill="{skin}"/>
+      <path d="{hairstyle}" fill="{hair}"/>
+      <path d="M32 39h1m14 0h1m-12 9q4 3 8 0" fill="none" stroke="#372b32" stroke-width="2" stroke-linecap="round"/>
+      {glasses}
+      <circle cx="63" cy="64" r="6" fill="{accent}" stroke="#fff" stroke-width="2"/>
+    </svg>"""
+    return "data:image/svg+xml;base64," + b64encode(svg.encode()).decode()
+
+
 @register.simple_tag
 def avatar(person, size=34):
-    """Rasm bo'lsa rasm, bo'lmasa bosh harflar bilan rangli doira."""
+    """Yuklangan rasm, talaba avatari yoki bosh harflar."""
     rasm = getattr(person, "rasm", None)
     if rasm:
         return format_html('<img class="avatar" src="{}" width="{}" height="{}" alt="">', rasm.url, size, size)
+    if getattr(person, "talaba_id", None) and person.pk:
+        return format_html('<img class="avatar" src="{}" width="{}" height="{}" alt="">',
+                           _student_avatar(person), size, size)
     ini = getattr(person, "initsial", "?")
     color = AVATAR_COLORS[(getattr(person, "pk", 0) or 0) % len(AVATAR_COLORS)]
     return format_html(
