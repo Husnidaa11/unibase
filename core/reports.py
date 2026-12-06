@@ -229,6 +229,8 @@ def xlsx(data, meta):
 
 
 def pdf(data, meta):
+    from xml.sax.saxutils import escape
+
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import A4, landscape
     from reportlab.lib.styles import ParagraphStyle
@@ -254,14 +256,17 @@ def pdf(data, meta):
             return f"{v:.1f}".replace(".", ",")
         if isinstance(v, int):
             return f"{v:,}".replace(",", " ")
-        return Paragraph(str(v), cell) if len(str(v)) > 28 else str(v)
+        return Paragraph(escape(str(v)), cell) if data.get("pdf_widths") or len(str(v)) > 28 else str(v)
 
-    rows = [data["head"]] + [[fmt(v) for v in r] for r in data["rows"]]
+    widths = data.get("pdf_widths")
+    head_style = ParagraphStyle("ReportTableHead", parent=cell, fontName="DejaVu-Bold", textColor=colors.white)
+    headers = [Paragraph(escape(h), head_style) for h in data["head"]] if widths else data["head"]
+    rows = [headers] + [[fmt(v) for v in r] for r in data["rows"]]
     if data["jami"]:
         rows.append([fmt(v) for v in data["jami"]])
     if len(rows) == 1:
         rows.append(["Ma'lumot topilmadi"] + [""] * (len(data["head"]) - 1))
-    t = LongTable(rows, repeatRows=1)
+    t = LongTable(rows, colWidths=widths, repeatRows=1)
     st = [
         ("FONT", (0, 0), (-1, -1), "DejaVu", 8),
         ("FONT", (0, 0), (-1, 0), "DejaVu-Bold", 8),
@@ -285,7 +290,7 @@ def pdf(data, meta):
         c.drawRightString(landscape(A4)[0] - 14 * mm, 8 * mm, f"{d.page}-bet")
         c.restoreState()
 
-    doc.build([Paragraph(data["sarlavha"], h1), Spacer(1, 3 * mm), Paragraph(meta, small), Spacer(1, 5 * mm), t],
+    doc.build([Paragraph(data["sarlavha"], h1), Spacer(1, 3 * mm), Paragraph(escape(meta), small), Spacer(1, 5 * mm), t],
               onFirstPage=footer, onLaterPages=footer)
     return buf.getvalue()
 

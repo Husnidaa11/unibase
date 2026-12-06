@@ -5,7 +5,8 @@ from datetime import date, datetime, timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Q
-from django.http import Http404
+from django.core.files.base import ContentFile
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -30,21 +31,34 @@ def _sana(v, default):
 
 def parametrlar(g):
     yil = OquvYili.objects.filter(joriy=True).first()
-    p = {
-        "fakultet": Fakultet.objects.filter(pk=g.get("fakultet") or 0).first(),
+    today = timezone.localdate()
+    start = yil.boshlanish - timedelta(days=15) if yil else today.replace(month=1, day=1)
+    end = min(yil.tugash, today) if yil else today
+
+    def pk(name):
+        try:
+            value = int(g.get(name) or 0)
+        except (TypeError, ValueError):
+            return 0
+        return value if 0 < value <= 2**63 - 1 else 0
+
+    faculty = Fakultet.objects.filter(pk=pk("fakultet")).first()
+    directions = Yonalish.objects.all()
+    if faculty:
+        directions = directions.filter(kafedra__fakultet=faculty)
+    dan = _sana(g.get("dan"), start)
+    gacha = _sana(g.get("gacha"), end)
+    return {
+        "fakultet": faculty,
         "kurs": g.get("kurs", "") if g.get("kurs", "") in ("1", "2", "3", "4", "5", "mag") else "",
-        "yonalish": Yonalish.objects.filter(pk=g.get("yonalish") or 0).first(),
+        "yonalish": directions.filter(pk=pk("yonalish")).first(),
         "shakl": g.get("shakl", "") if g.get("shakl", "") in ("kunduzgi", "sirtqi", "kechki") else "",
-        # standart davr qabul buyruqlarini (avgust oxiri) ham qamrab olishi uchun 15 kun oldin boshlanadi
-        "dan": _sana(g.get("dan"), yil.boshlanish - timedelta(days=15)),
-        "gacha": _sana(g.get("gacha"), min(yil.tugash, timezone.localdate())),
+        "dan": min(dan, gacha),
+        "gacha": max(dan, gacha),
     }
-    return p
 
 
-def talabalar(p, sana=None):
-    """Berilgan sanadagi kontingent (sana o'tmishda bo'lsa — keyingi kirish/chiqishlar teskari hisoblanadi)."""
-    qs = Talaba.objects.filter(holati__in=S.KONTINGENT)
+def _talaba_filtrlari(qs, p):
     if p["fakultet"]:
         qs = qs.filter(guruh__yonalish__kafedra__fakultet=p["fakultet"])
     if p["yonalish"]:
@@ -58,15 +72,14 @@ def talabalar(p, sana=None):
     return qs
 
 
+def talabalar(p, sana=None):
+    return _talaba_filtrlari(Talaba.objects.filter(holati__in=S.KONTINGENT), p)
+
+
 def kontingent_sanada(p, sana):
     """K(sana) = K(hozir) − (sana dan keyin kirganlar) + (sana dan keyin chiqqanlar), filtrlar hisobga olinadi."""
     hozir = talabalar(p).count()
-    base = Talaba.objects.all()
-    for k, v in (("fakultet", "guruh__yonalish__kafedra__fakultet"), ("yonalish", "guruh__yonalish")):
-        if p[k]:
-            base = base.filter(**{v: p[k]})
-    if p["shakl"]:
-        base = base.filter(guruh__talim_shakli=p["shakl"])
+    base = _talaba_filtrlari(Talaba.objects.all(), p)
     h = TalabaHarakati.objects.filter(talaba__in=base, buyruq__sana__gt=sana)
     kirdi = h.filter(buyruq__turi__in=["qabul", "tiklash"]).count()
     chiqdi = h.filter(buyruq__turi__in=["chetlatish", "bitirish"]).count()
@@ -92,28 +105,41 @@ def hisobot_jadvali(p, qs):
 @login_required
 def smart_reports(request):
     tab = request.GET.get("tab", "yarat")
+    if tab not in ("yarat", "saqlangan", "avto", "shablon"):
+        tab = "yarat"
     p = parametrlar(request.GET)
     qs = talabalar(p)
     jami = qs.count()
     grant = qs.filter(tolov_turi="grant").count()
     erkak = qs.filter(jins="E").count()
     bosh = kontingent_sanada(p, p["dan"])
-    davr_h = TalabaHarakati.objects.filter(talaba__in=qs, buyruq__sana__range=(p["dan"], p["gacha"]))
+    davr_h = TalabaHarakati.objects.filter(talaba__in=_talaba_filtrlari(Talaba.objects.all(), p), buyruq__sana__range=(p["dan"], p["gacha"]))
     qabul = davr_h.filter(buyruq__turi="qabul").count()
     jadval = hisobot_jadvali(p, qs)
 
     if request.GET.get("eksport") in ("xlsx", "pdf"):
         fmt = request.GET["eksport"]
+        headers = ["№", "Fakultet", "Yo'nalish", "Kurs", "Guruhlar soni", "Talabalar soni",
+                   "Grant", "Kontrakt", "Erkak", "Ayol", "Ulush, %"]
+        rows = [(i, r["fakultet"], r["yonalish"], r["kurs"], r["guruh"], r["n"], r["grant"], r["kontrakt"], r["erkak"],
+                 r["ayol"], round(r["ulush"], 1)) for i, r in enumerate(jadval, 1)]
+        total = ("", "JAMI", "", "", sum(r["guruh"] for r in jadval), jami, grant, jami - grant,
+                 erkak, jami - erkak, 100 if jami else 0)
         if fmt == "xlsx":
-            rows = [(i, r["fakultet"], r["yonalish"], r["kurs"], r["guruh"], r["n"], r["grant"], r["kontrakt"], r["erkak"],
-                     r["ayol"], round(r["ulush"], 1)) for i, r in enumerate(jadval, 1)]
-            rows.append(("", "JAMI", "", "", sum(r["guruh"] for r in jadval), jami, grant, jami - grant, erkak, jami - erkak, 100))
             audit.yoz("eksport", obyekt_turi="Hisobot", obyekt="Smart Reports (Excel)")
-            return _excel("smart_report.xlsx", "Kontingent", ["№", "Fakultet", "Yo'nalish", "Kurs", "Guruhlar soni",
-                          "Talabalar soni", "Grant", "Kontrakt", "Erkak", "Ayol", "Ulush, %"], rows, _sarlavha(p))
-        h = R.yarat("kontingent", "pdf", {"fakultet": p["fakultet"].pk if p["fakultet"] else ""}, request.user)
-        from django.http import FileResponse
-        return FileResponse(h.fayl.open("rb"), as_attachment=True, filename=h.fayl.name.split("/")[-1])
+            return _excel("smart_report.xlsx", "Kontingent", headers, rows + [total], _sarlavha(p))
+        report = {"sarlavha": "Talabalar kontingenti", "head": headers, "rows": rows, "jami": total,
+                  "pdf_widths": (26, 94, 146, 54, 52, 62, 48, 55, 48, 48, 50)}
+        content = R.pdf(report, _sarlavha(p))
+        params = {"fakultet": p["fakultet"].pk if p["fakultet"] else None,
+                  "yonalish": p["yonalish"].pk if p["yonalish"] else None, "kurs": p["kurs"], "shakl": p["shakl"],
+                  "dan": p["dan"].isoformat(), "gacha": p["gacha"].isoformat()}
+        saved = Hisobot(nomi=report["sarlavha"], turi="kontingent", format="pdf",
+                        muallif=request.user, parametrlar=params)
+        filename = f"smart_report_{timezone.localtime():%Y%m%d_%H%M%S}.pdf"
+        saved.fayl.save(filename, ContentFile(content))
+        audit.yoz("eksport", obyekt_turi="Hisobot", obyekt="Smart Reports (PDF)")
+        return FileResponse(saved.fayl.open("rb"), as_attachment=True, filename=filename)
 
     # Ta'lim shakli bo'yicha
     shakl = dict(qs.values_list("guruh__talim_shakli").annotate(n=Count("id")))
@@ -126,9 +152,12 @@ def smart_reports(request):
     oylar, din = [], []
     oy = date(p["dan"].year, p["dan"].month, 1)
     while oy <= p["gacha"] and len(oylar) < 24:
-        keyingi = date(oy.year + (oy.month == 12), oy.month % 12 + 1, 1)
+        keyingi = date(oy.year + (oy.month == 12), oy.month % 12 + 1, 1) if oy.year < 9999 or oy.month < 12 else None
         oylar.append(OY[oy.month - 1])
-        din.append(kontingent_sanada(p, min(keyingi - timedelta(days=1), p["gacha"])))
+        sana = min(keyingi - timedelta(days=1), p["gacha"]) if keyingi else p["gacha"]
+        din.append(kontingent_sanada(p, sana))
+        if not keyingi:
+            break
         oy = keyingi
 
     def foiz(a):

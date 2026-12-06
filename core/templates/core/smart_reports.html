@@ -1,6 +1,31 @@
 {% extends "core/base.html" %}{% load ui %}
 {% block title %}Hisobotlar{% endblock %}
 {% block search_ph %}Talaba, guruh, ID yoki boshqa ma'lumotni qidirish...{% endblock %}
+{% block head %}
+<style>
+  .sr-params .sr-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)) !important; }
+  .sr-params .sr-grid .field { min-width: 0; }
+  .sr-params .sr-grid select { width: 100%; padding-inline: 12px 30px; text-overflow: ellipsis; }
+  .sr-params .sr-grid .btn { font-size: 14px; padding-inline: 10px; white-space: normal; }
+  .sr-params .sr-grid [type="date"] { width: 100%; min-width: 0; }
+  .sr-kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 174px), 1fr)) !important; }
+  .sr-kpis .kpi { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 8px 10px; }
+  .sr-kpis .kpi .ti { width: 38px; height: 38px; }
+  .sr-kpis .kpi b { font-size: clamp(20px, 2vw, 25px); }
+  .sr-kpis .kpi .mini-ring { grid-column: 2; width: 44px; height: 44px; }
+  .sr-kpis .kpi .mini-ring span { width: 36px; height: 36px; font-size: 10px; }
+  .sr-charts, .sr-templates { grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); }
+  .sr-breakdown { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: center; }
+  .sr-breakdown .legend { flex: 1 1 200px; min-width: 0; }
+  .sr-breakdown .legend li { flex-wrap: wrap; }
+  .sr-results .card-h, .sr-results .card-h .right { flex-wrap: wrap; }
+  .sr-results .card-h .right { margin-inline-start: 0; }
+  .sr-schedules { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: start; }
+  @media (max-width: 1050px) {
+    .sr-schedules { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+{% endblock %}
 {% block content %}
 <div class="page-head" style="align-items:center;margin-bottom:14px">
   <span class="sdc-shield" style="width:60px;height:60px;border-radius:16px">{% icon 'bars' 32 '' 2.4 %}</span>
@@ -14,11 +39,12 @@
 <form class="card sr-params" method="get"><input type="hidden" name="tab" value="yarat">
   <div class="card-h" style="padding-bottom:4px">{% icon 'filter' 20 '' 1.8 %}<h3 style="font-size:18px">Hisobot parametrlari</h3></div>
   <div class="card-b sr-grid">
-    <div class="field"><label>Fakultet</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'landmark' 17 '' 1.8 %}</span><select aria-label="Fakultet" name="fakultet" data-autosubmit><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if p.fakultet.pk == f.pk %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Kurs</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'layers' 17 '' 1.8 %}</span><select aria-label="Kurs" name="kurs"><option value="">Barcha kurslar</option>{% for k in "12345" %}<option value="{{ k }}" {% if p.kurs == k %}selected{% endif %}>{{ k }}-kurs</option>{% endfor %}<option value="mag" {% if p.kurs == 'mag' %}selected{% endif %}>Magistratura</option></select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Ta'lim yo'nalishi</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'book' 17 '' 1.8 %}</span><select aria-label="Ta’lim yo‘nalishi" name="yonalish"><option value="">Barcha yo'nalishlar</option>{% for y in yonalishlar %}<option value="{{ y.pk }}" {% if p.yonalish.pk == y.pk %}selected{% endif %}>{{ y.nomi }} ({{ y.get_daraja_display|slice:':3' }}.)</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Ta'lim shakli</label><span class="sel with-icon w-100"><span class="ic-left">{% icon 'cap' 17 '' 1.8 %}</span><select aria-label="Ta’lim shakli" name="shakl"><option value="">Barchasi</option><option value="kunduzgi" {% if p.shakl == 'kunduzgi' %}selected{% endif %}>Kunduzgi</option><option value="sirtqi" {% if p.shakl == 'sirtqi' %}selected{% endif %}>Sirtqi</option><option value="kechki" {% if p.shakl == 'kechki' %}selected{% endif %}>Kechki</option></select>{% icon 'chevron-down' 18 %}</span></div>
-    <div class="field"><label>Davr</label><div class="date-range">{% icon 'calendar' 17 %}<input type="date" aria-label="Boshlanish sanasi" name="dan" value="{{ p.dan|date:'Y-m-d' }}"><span>—</span><input type="date" aria-label="Tugash sanasi" name="gacha" value="{{ p.gacha|date:'Y-m-d' }}"></div></div>
+    <div class="field"><label>Fakultet</label><span class="sel w-100"><select aria-label="Fakultet" name="fakultet" data-autosubmit><option value="">Barcha fakultetlar</option>{% for f in fakultetlar %}<option value="{{ f.pk }}" {% if p.fakultet.pk == f.pk %}selected{% endif %}>{{ f.nomi }}</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Kurs</label><span class="sel w-100"><select aria-label="Kurs" name="kurs"><option value="">Barcha kurslar</option>{% for k in "12345" %}<option value="{{ k }}" {% if p.kurs == k %}selected{% endif %}>{{ k }}-kurs</option>{% endfor %}<option value="mag" {% if p.kurs == 'mag' %}selected{% endif %}>Magistratura</option></select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Ta'lim yo'nalishi</label><span class="sel w-100"><select aria-label="Ta’lim yo‘nalishi" name="yonalish"><option value="">Barcha yo'nalishlar</option>{% for y in yonalishlar %}<option value="{{ y.pk }}" {% if p.yonalish.pk == y.pk %}selected{% endif %}>{{ y.nomi }} ({{ y.get_daraja_display|slice:':3' }}.)</option>{% endfor %}</select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label>Ta'lim shakli</label><span class="sel w-100"><select aria-label="Ta’lim shakli" name="shakl"><option value="">Barchasi</option><option value="kunduzgi" {% if p.shakl == 'kunduzgi' %}selected{% endif %}>Kunduzgi</option><option value="sirtqi" {% if p.shakl == 'sirtqi' %}selected{% endif %}>Sirtqi</option><option value="kechki" {% if p.shakl == 'kechki' %}selected{% endif %}>Kechki</option></select>{% icon 'chevron-down' 18 %}</span></div>
+    <div class="field"><label for="report-date-start">Boshlanish sanasi</label><input class="input" id="report-date-start" type="date" name="dan" value="{{ p.dan|date:'Y-m-d' }}"></div>
+    <div class="field"><label for="report-date-end">Tugash sanasi</label><input class="input" id="report-date-end" type="date" name="gacha" value="{{ p.gacha|date:'Y-m-d' }}"></div>
     <div class="field" style="align-self:end"><button class="btn btn-primary btn-lg w-100">{% icon 'play' 15 %} Hisobotni yaratish</button></div>
   </div>
 </form>
@@ -31,9 +57,9 @@
   <div class="card kpi pink"><span class="ti" style="background:#fde0ea;color:#d1356b">{% icon 'user-round' 26 '' 1.8 %}</span><div><small>Ayol talabalar</small><b>{{ ayol|son }}</b></div><div class="mini-ring" style="--p:{{ ayol_f|floatformat:0 }};--c:#e8457d"><span>{{ ayol_f|floatformat:1 }}%</span></div></div>
 </div>
 
-<div class="grid" style="grid-template-columns:minmax(0,1fr) minmax(0,1.05fr) minmax(0,1.05fr);margin-bottom:18px">
+<div class="grid sr-charts" style="margin-bottom:18px">
   <div class="card"><div class="card-h"><h3 class="fs-17">Talabalar taqsimoti (ta'lim shakli bo'yicha)</h3></div>
-    <div class="card-b" style="display:flex;gap:18px;align-items:center">
+    <div class="card-b sr-breakdown">
       <div class="ring" style="width:170px;height:170px;flex:none"><canvas id="chShakl"></canvas><div class="val"><div><b style="font-size:26px;color:var(--text)">{{ jami|son }}</b><br><span>talaba</span></div></div></div>
       <ul class="legend f-1 fs-14" style="gap:12px">{% for nom, n, f in shakllar %}<li style="align-items:center;gap:8px"><span class="sw" style="width:11px;height:11px;margin:0;border-radius:50%;background:{% cycle '#1d66e0' '#3fc6f0' '#7c5cf0' %}"></span><b class="fs-14 fw-6 f-1">{{ nom }}</b><span>– {{ n|son }} ({{ f|floatformat:1 }}%)</span></li>{% endfor %}</ul>
     </div></div>
@@ -41,7 +67,7 @@
   <div class="card"><div class="card-h"><h3 class="fs-17">Talabalar soni dinamikasi</h3></div><div class="card-b"><div class="chart-box" style="height:190px"><canvas id="chDin"></canvas></div></div></div>
 </div>
 
-<div class="card">
+<div class="card sr-results">
   <div class="card-h">{% icon 'grid' 22 %}<h3>Hisobot natijalari</h3>
     <div class="right"><span class="badge blue fs-15" style="padding:7px 14px">Jami: <b>&nbsp;{{ jami|son }} ta</b></span>
       <a class="btn btn-ghost sr-x" href="{% qs eksport='xlsx' page=None %}"><svg width="18" height="18" viewBox="0 0 32 36"><rect x="9" y="2" width="21" height="32" rx="2" fill="#fff" stroke="#1d8f4e" stroke-width="2"/><rect x="1" y="9" width="18" height="18" rx="2" fill="#1d8f4e"/><path d="m6 13 8 10M14 13l-8 10" stroke="#fff" stroke-width="2.4"/></svg> Excel (XLSX)</a>
@@ -53,26 +79,26 @@
       <tbody>
       {% for r in page %}<tr><td>{{ page.start_index|add:forloop.counter0 }}</td><td>{{ r.fakultet }}</td><td>{{ r.yonalish }}</td><td class="nowrap">{{ r.kurs }}</td>
         <td class="c">{{ r.guruh }}</td><td class="c"><b>{{ r.n|son }}</b></td><td class="c">{{ r.grant }}</td><td class="c">{{ r.kontrakt }}</td><td class="c">{{ r.erkak }}</td><td class="c">{{ r.ayol }}</td>
-        <td class="nowrap">{{ r.ulush|floatformat:1 }}% <span class="bar" style="width:70px"><i style="width:{% widthratio r.ulush 10 100 %}%;background:#2f80ff"></i></span></td></tr>
+        <td class="nowrap">{{ r.ulush|floatformat:1 }}% <span class="bar" style="width:70px"><i style="width:{% widthratio r.ulush 100 100 %}%;background:#2f80ff"></i></span></td></tr>
       {% empty %}<tr><td colspan="11" class="empty">Tanlangan parametrlar bo'yicha talaba topilmadi. <a href="{% url 'smart_reports' %}?tab=yarat">Filtrlarni tozalash</a></td></tr>{% endfor %}
       </tbody>
     </table>
   </div>
-  {% include "core/_pager.html" with birlik="qator" %}
+  {% if page.paginator.count %}{% include "core/_pager.html" with birlik="qator" %}{% endif %}
 </div>
 
 {% elif tab == 'saqlangan' %}
 <div class="card">{% include "core/_hisobot_jadval.html" with hisobotlar=saqlangan start=1 %}</div>
 
 {% elif tab == 'avto' %}
-<div class="grid" style="grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start">
+<div class="grid sr-schedules">
   <div class="card"><div class="card-h">{% icon 'calendar' 22 %}<h3>Avtomatik (rejalashtirilgan) hisobotlar</h3></div>
     <div class="table-wrap tw tw-b"><table class="t fs-14"><thead><tr><th>Nomi</th><th>Turi</th><th>Davriylik</th><th class="c">Format</th><th>Keyingi</th><th>Oxirgi</th><th>Holat</th><th></th></tr></thead><tbody>
     {% for r in rejalar %}<tr><td><b class="fw-6">{{ r.nomi }}</b></td><td class="muted">{{ r.get_turi_display }}</td><td>{{ r.get_davr_display }}</td><td class="c"><span class="fmt {{ r.format }}">{{ r.get_format_display }}</span></td>
       <td class="nowrap">{{ r.keyingi|date:"d.m.Y H:i" }}</td><td class="nowrap muted">{{ r.oxirgi|date:"d.m.Y H:i"|default:"—" }}</td>
-      <td><form method="post" action="{% url 'reja_holat' r.pk %}">{% csrf_token %}<label class="switch"><input type="checkbox" {% if r.faol %}checked{% endif %} onchange="this.form.submit()"><span></span></label></form></td>
+      <td><form method="post" action="{% url 'reja_holat' r.pk %}">{% csrf_token %}<label class="switch"><input type="checkbox" aria-label="{{ r.nomi }} rejasi faol" {% if r.faol %}checked{% endif %} onchange="this.form.submit()"><span></span></label></form></td>
       <td class="nowrap"><form method="post" action="{% url 'reja_bajar' r.pk %}" style="display:inline">{% csrf_token %}<button class="mini-btn blue">{% icon 'play' 12 %} Hozir</button></form>
-        <button class="icon-btn" style="color:#d0342c" data-confirm="{% url 'reja_ochir' r.pk %}" data-text="«{{ r.nomi }}» rejasi o'chiriladi.">{% icon 'trash' 16 %}</button></td></tr>
+        <button class="icon-btn" type="button" aria-label="{{ r.nomi }} rejasini o‘chirish" style="color:#d0342c" data-confirm="{% url 'reja_ochir' r.pk %}" data-text="«{{ r.nomi }}» rejasi o'chiriladi.">{% icon 'trash' 16 %}</button></td></tr>
     {% empty %}<tr><td colspan="8" class="empty">Rejalashtirilgan hisobot yo'q</td></tr>{% endfor %}</tbody></table></div>
     <p class="muted fs-13" style="margin:0 22px 16px">Hisobotlarni vaqtida yaratish uchun serverda <code>python manage.py hisobot_rejasi</code> buyrug'i har soatda (cron) ishga tushiriladi.</p></div>
   <form class="card" method="post" action="{% url 'reja_qosh' %}">{% csrf_token %}
@@ -88,7 +114,7 @@
 </div>
 
 {% else %}
-<div class="grid" style="grid-template-columns:repeat(4,minmax(0,1fr))">
+<div class="grid sr-templates">
   {% for k, nom, tavsif, ik in shablonlar %}
   <div class="card tpl"><span class="ti blue">{% icon ik 24 '' 1.8 %}</span><b>{{ nom }}</b><p>{{ tavsif }}</p>
     <div class="tpl-a"><a class="btn btn-ghost" href="{% url 'hisobot_korish' %}?turi={{ k }}" target="_blank">{% icon 'eye' 16 %} Ko'rish</a>
@@ -102,8 +128,8 @@
   var C = {{ ch|safe }};
   UB.donut("chShakl", ["Kunduzgi", "Sirtqi", "Kechki"], C.shakl, ["#1d66e0", "#3fc6f0", "#7c5cf0"], {cutout: "62%", labels: false});
   var cols = ["#2f80ff", "#25c7c7", "#8b6cf0", "#f6a623", "#3fc6f0", "#e8457d"];
-  UB.bar("chKurs", C.kurs_l, C.kurs_d, C.kurs_d.map(function (_, i) { return cols[i % cols.length]; }), {max: UB.niceMax(Math.max.apply(null, C.kurs_d.concat([1])), 100), xSize: 11.5, split: false});
+  if (C.kurs_d.length) UB.bar("chKurs", C.kurs_l, C.kurs_d, C.kurs_d.map(function (_, i) { return cols[i % cols.length]; }), {max: UB.niceMax(Math.max.apply(null, C.kurs_d.concat([1])), 100), xSize: 11.5, split: false});
   var mn = Math.min.apply(null, C.din), mx = Math.max.apply(null, C.din), st = Math.max(10, Math.ceil((mx - mn) / 4 / 10) * 10);
-  UB.line("chDin", C.oylar, C.din, {min: Math.max(0, Math.floor((mn - st) / st) * st), max: Math.ceil((mx + st) / st) * st, step: st, xSize: 11.5});
+  if (C.din.length) UB.line("chDin", C.oylar, C.din, {min: Math.max(0, Math.floor((mn - st) / st) * st), max: Math.ceil((mx + st) / st) * st, step: st, xSize: 11.5});
 </script>{% endif %}
 {% endblock %}
