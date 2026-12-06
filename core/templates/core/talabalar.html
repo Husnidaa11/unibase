@@ -87,7 +87,7 @@
     <div class="student-cards">
       {% for t in page %}
         <article class="card">
-          <h4>{{ t.familiya }} {{ t.ism }} {{ t.otasining_ismi }}</h4>
+          <h4 class="who">{% avatar t 36 %}<span>{{ t.familiya }} {{ t.ism }} {{ t.otasining_ismi }}</span></h4>
           <p>{{ t.guruh.nomi }} · {{ t.guruh.kurs }}-kurs · ID {{ t.talaba_id }}</p>
           <p><span class="badge {{ t.holati|badge_rang }}">{{ t.get_holati_display }}</span></p>
           <div class="actions">
