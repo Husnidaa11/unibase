@@ -876,48 +876,112 @@ def talaba_detail(request, pk):
 @login_required
 def malumotnoma(request, pk):
     """O'qish joyidan ma'lumotnoma (PDF)."""
+    from xml.sax.saxutils import escape
+
     from reportlab.lib import colors
+    from reportlab.lib.enums import TA_CENTER, TA_RIGHT
     from reportlab.lib.pagesizes import A4
     from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import mm
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.ttfonts import TTFont
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
-    t = get_object_or_404(Talaba.objects.select_related("guruh__yonalish__kafedra__fakultet"), pk=pk)
+    from reportlab.platypus import KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+
+    t = get_object_or_404(Talaba.objects.select_related("guruh__yonalish__kafedra__fakultet__dekan"), pk=pk)
     if "DejaVu" not in pdfmetrics.getRegisteredFontNames():
         pdfmetrics.registerFont(TTFont("DejaVu", str(R.FONTS / "DejaVuSans.ttf")))
         pdfmetrics.registerFont(TTFont("DejaVu-Bold", str(R.FONTS / "DejaVuSans-Bold.ttf")))
+
     buf = io.BytesIO()
-    doc = SimpleDocTemplate(buf, pagesize=A4, leftMargin=22 * mm, rightMargin=22 * mm, topMargin=20 * mm)
-    st = lambda n, **k: ParagraphStyle(n, fontName=k.pop("font", "DejaVu"), **k)  # noqa: E731
-    nom = getattr(request, "sozlamalar", None)
+    margin = 22 * mm
+    doc = SimpleDocTemplate(
+        buf, pagesize=A4, leftMargin=margin, rightMargin=margin, topMargin=20 * mm, bottomMargin=20 * mm,
+        title="Ma'lumotnoma", author="UniBase",
+    )
+    # SimpleDocTemplate's standard frame has 6 points of padding on either side.
+    width = doc.width - 12
+    ink = colors.HexColor("#142947")
+    muted = colors.HexColor("#4F5E72")
+    line = colors.HexColor("#D6DEE8")
+    tint = colors.HexColor("#F1F4F8")
+    body = ParagraphStyle("CertificateBody", fontName="DejaVu", fontSize=10, leading=15, textColor=ink)
+    label = ParagraphStyle("CertificateLabel", parent=body, fontName="DejaVu-Bold", fontSize=9, leading=13)
+    value = ParagraphStyle("CertificateValue", parent=body, fontSize=9.5, leading=13)
+    centered = ParagraphStyle("CertificateCenter", parent=label, alignment=TA_CENTER)
+    title = ParagraphStyle("CertificateTitle", parent=centered, fontSize=21, leading=28)
+    meta = ParagraphStyle("CertificateMeta", parent=value, textColor=muted)
+    meta_right = ParagraphStyle("CertificateMetaRight", parent=meta, alignment=TA_RIGHT)
+
+    settings = getattr(request, "sozlamalar", None)
+    heading = settings.tizim_nomi if settings else "UniBase"
     y = t.guruh.yonalish
-    rows = [["F.I.Sh.", t.fish], ["Talaba ID", t.talaba_id], ["Tug'ilgan sana", t.tugilgan_sana.strftime("%d.%m.%Y")],
-            ["Fakultet", y.kafedra.fakultet.nomi], ["Yo'nalish", f"{y.kod} — {y.nomi}"],
-            ["Ta'lim darajasi / shakli", f"{y.get_daraja_display()}, {t.guruh.get_talim_shakli_display().lower()}"],
-            ["Kurs / guruh", f"{t.guruh.kurs}-kurs, {t.guruh.nomi}"], ["To'lov turi", t.get_tolov_turi_display()],
-            ["Holati", t.get_holati_display()], ["Ro'yxatga olingan", t.royxatga_olingan.strftime("%d.%m.%Y")]]
-    tbl = Table(rows, colWidths=[55 * mm, 110 * mm])
-    tbl.setStyle(TableStyle([("FONT", (0, 0), (-1, -1), "DejaVu", 10), ("FONT", (0, 0), (0, -1), "DejaVu-Bold", 10),
-                             ("GRID", (0, 0), (-1, -1), .4, colors.HexColor("#c9d3e2")),
-                             ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#eef3fb")),
-                             ("TOPPADDING", (0, 0), (-1, -1), 6), ("BOTTOMPADDING", (0, 0), (-1, -1), 6)]))
-    raqam = f"M-{timezone.localdate():%Y%m%d}-{t.pk}"
+    faculty = y.kafedra.fakultet
+    today = timezone.localdate()
+    raqam = f"M-{today:%Y%m%d}-{t.pk}"
+    rows = [
+        ("F.I.Sh.", t.fish),
+        ("Talaba ID", t.talaba_id),
+        ("Tug'ilgan sana", f"{t.tugilgan_sana:%d.%m.%Y}"),
+        ("Fakultet", faculty.nomi),
+        ("Yo'nalish", f"{y.kod} — {y.nomi}"),
+        ("Ta'lim darajasi / shakli", f"{y.get_daraja_display()}, {t.guruh.get_talim_shakli_display().lower()}"),
+        ("Kurs / guruh", f"{t.guruh.kurs}-kurs, {t.guruh.nomi}"),
+        ("To'lov turi", t.get_tolov_turi_display()),
+        ("Holati", t.get_holati_display()),
+        ("Ro'yxatga olingan", f"{t.royxatga_olingan:%d.%m.%Y}"),
+    ]
+    tbl = Table(
+        [(Paragraph(escape(key), label), Paragraph(escape(str(val)), value)) for key, val in rows],
+        colWidths=[width * .34, width * .66],
+    )
+    tbl.setStyle(TableStyle([
+        ("GRID", (0, 0), (-1, -1), .4, line),
+        ("BACKGROUND", (0, 0), (0, -1), tint),
+        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ("LEFTPADDING", (0, 0), (-1, -1), 10),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 10),
+        ("TOPPADDING", (0, 0), (-1, -1), 6),
+        ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
+    ]))
+    details = Table([[
+        Paragraph(f"Hujjat raqami: {raqam}", meta),
+        Paragraph(f"Berilgan sana: {today:%d.%m.%Y}", meta_right),
+    ]], colWidths=[width / 2, width / 2])
+    details.setStyle(TableStyle([
+        ("LINEABOVE", (0, 0), (-1, 0), .7, line),
+        ("LEFTPADDING", (0, 0), (-1, 0), 0),
+        ("RIGHTPADDING", (0, 0), (-1, 0), 0),
+        ("TOPPADDING", (0, 0), (-1, 0), 7),
+    ]))
+    signature = Table([[
+        Paragraph("Dekan", label), "", Paragraph(escape(str(faculty.dekan or "")), value),
+    ]], colWidths=[width * .17, width * .28, width * .55])
+    signature.setStyle(TableStyle([
+        ("VALIGN", (0, 0), (-1, -1), "BOTTOM"),
+        ("LEFTPADDING", (0, 0), (0, 0), 0),
+        ("LINEBELOW", (1, 0), (1, 0), .7, ink),
+    ]))
+
     doc.build([
-        Paragraph((nom.tizim_nomi if nom else "UniBase") + " — Universitet talabalar boshqaruv tizimi",
-                  st("a", fontSize=9, textColor=colors.HexColor("#5d6b82"))),
-        Spacer(1, 12 * mm),
-        Paragraph("MA'LUMOTNOMA", st("h", font="DejaVu-Bold", fontSize=18, alignment=1)),
-        Paragraph(f"№ {raqam} · {timezone.localdate():%d.%m.%Y}", st("n", fontSize=9, alignment=1, textColor=colors.HexColor("#5d6b82"))),
-        Spacer(1, 10 * mm),
-        Paragraph(f"Ushbu ma'lumotnoma <b>{t.fish}</b>ga u haqiqatan ham universitetning "
-                  f"{y.kafedra.fakultet.nomi} {t.guruh.kurs}-kurs talabasi ekanligi haqida berildi.",
-                  st("p", fontSize=11, leading=16)),
-        Spacer(1, 8 * mm), tbl, Spacer(1, 10 * mm),
-        Paragraph("Ma'lumotnoma talab qilingan joyga taqdim etish uchun berildi.", st("p2", fontSize=10)),
-        Spacer(1, 18 * mm),
-        Paragraph(f"Dekan: ____________________ {y.kafedra.fakultet.dekan or ''}", st("s", fontSize=10)),
-        Spacer(1, 4 * mm), Paragraph("M.O'.", st("mo", fontSize=9, textColor=colors.HexColor("#8a96aa"))),
+        Paragraph(escape(heading), centered),
+        Spacer(1, 2 * mm),
+        Paragraph("Universitet talabalar boshqaruv tizimi", ParagraphStyle(
+            "CertificateSubtitle", parent=meta, alignment=TA_CENTER)),
+        Spacer(1, 9 * mm),
+        Paragraph("MA'LUMOTNOMA", title),
+        Spacer(1, 4 * mm),
+        details,
+        Spacer(1, 7 * mm),
+        Paragraph(
+            f"Ushbu ma'lumotnoma <font name='DejaVu-Bold'>{escape(t.fish)}</font>ning universitetning "
+            f"{escape(faculty.nomi)}da {t.guruh.kurs}-kurs talabasi sifatida tahsil olayotganini tasdiqlaydi.",
+            body,
+        ),
+        Spacer(1, 5 * mm),
+        tbl,
+        Spacer(1, 7 * mm),
+        Paragraph("Ma'lumotnoma talab qilingan joyga taqdim etish uchun berildi.", body),
+        KeepTogether([Spacer(1, 11 * mm), signature, Spacer(1, 5 * mm), Paragraph("M.O'.", meta)]),
     ])
     audit.yoz("eksport", t, ozgarishlar={"hujjat": "Ma'lumotnoma", "raqam": raqam})
     resp = HttpResponse(buf.getvalue(), content_type="application/pdf")
