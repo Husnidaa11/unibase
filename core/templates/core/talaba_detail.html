@@ -13,7 +13,7 @@
 
 <div class="card pf2-head">
   <form class="pf2-photo" method="post" action="{% url 'talaba_rasm' t.pk %}" enctype="multipart/form-data">{% csrf_token %}
-    {% if t.rasm %}<img src="{{ t.rasm.url }}" alt="">{% else %}<span class="pf2-ini">{{ t.initsial }}</span>{% endif %}
+    {% avatar t 170 %}
     <label class="cam no-print" title="Rasmni yangilash">{% icon 'camera' 18 %}<input type="file" name="rasm" accept="image/*" onchange="this.form.submit()"></label>
   </form>
   <div class="pf2-info">
