@@ -1078,3 +1078,81 @@ html.nav-yopiq .nav-group>button{display:none}html.nav-yopiq .nav-group.yopiq>ul
 .ai2-hero .robot3d{flex:none;margin:-6px 0 -4px -4px}
 .ai2-bot .robot3d{width:44px;height:44px;margin-top:2px}
 .ai2-bot{overflow:hidden}
+
+/* UniBase surfaces and interaction feedback */
+:root {
+  --motion-fast: 150ms;
+  --motion-enter: 240ms;
+  --motion-ease: cubic-bezier(.2, .7, .3, 1);
+  --focus-ring: #2458d3;
+}
+
+[data-theme=dark] {
+  --focus-ring: #9cc0ff;
+}
+
+.card {
+  border-color: var(--line);
+}
+
+.page-head h1,
+.stat .s-value {
+  letter-spacing: -.025em;
+}
+
+.stat .s-value {
+  font-variant-numeric: tabular-nums;
+}
+
+:is(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+@keyframes ub-arrive {
+  from { opacity: .4; translate: 0 6px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes ub-menu-arrive {
+  from { opacity: 0; translate: 0 -4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .content > .page-head,
+  .content > .stats > .stat,
+  .login-card {
+    animation: ub-arrive var(--motion-enter) var(--motion-ease) backwards;
+  }
+
+  .content > .stats > .stat:nth-child(2) { animation-delay: 35ms; }
+  .content > .stats > .stat:nth-child(3) { animation-delay: 70ms; }
+  .content > .stats > .stat:nth-child(n+4) { animation-delay: 105ms; }
+
+  .dropdown.open > .menu {
+    animation: ub-menu-arrive var(--motion-fast) var(--motion-ease);
+  }
+
+  .btn, .icon-btn {
+    transition: background-color var(--motion-fast), border-color var(--motion-fast),
+                box-shadow var(--motion-fast), translate var(--motion-fast) var(--motion-ease);
+  }
+
+  .btn:not(:disabled):not([aria-disabled=true]):active,
+  .icon-btn:not(:disabled):not([aria-disabled=true]):active {
+    translate: 0 1px;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .btn-primary:not(:disabled):not([aria-disabled=true]):hover:not(:active) {
+    translate: 0 -1px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .nav-shade, .nav a, .btn, .icon-btn {
+    transition: none !important;
+  }
+}
