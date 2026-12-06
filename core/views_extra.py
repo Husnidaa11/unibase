@@ -1,6 +1,6 @@
 """Ikkinchi bosqich sahifalari: Guruhlar, Kontingent, Hisobotlar, UniBase AI, Admin va sozlamalar."""
 import gzip
-import io
+import tempfile
 import json
 import time
 from datetime import date, timedelta
@@ -11,11 +11,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import Group, Permission, User
 from django.contrib.sessions.models import Session
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.db import connection
 from django.db.models import Count, Q
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -24,6 +25,7 @@ from . import reports as R
 from . import services as S
 from .apps import ISHGA_TUSHGAN
 from .forms import FoydalanuvchiForm, SozlamalarForm
+from .middleware import _ip
 from .models import (DarsJadvali, Fakultet, Guruh, Hisobot, KontingentArxivi, OquvYili, Talaba, TalabaHarakati,
                      TizimSozlamalari, Yonalish)
 from .roles import ROLLAR, admin_kerak, foydalanuvchi_roli
@@ -37,7 +39,7 @@ FAN_RANG = ["blue", "green", "violet", "orange", "cyan", "pink"]
 OYLAR = ["Yan", "Fev", "Mar", "Apr", "May", "Iyun", "Iyul", "Avg", "Sen", "Okt", "Noy", "Dek"]
 def zaxira_dir():
     """Har safar sozlamalardan olinadi (testlarda MEDIA_ROOT almashtirilganda ham to'g'ri ishlaydi)."""
-    return Path(settings.MEDIA_ROOT) / "zaxira"
+    return Path(settings.UNIBASE_BACKUP_DIR) if settings.UNIBASE_BACKUP_DIR else Path(settings.MEDIA_ROOT) / "zaxira"
 
 
 def _foiz(a, b):
@@ -402,7 +404,7 @@ def _hajm(n):
 
 @login_required
 @admin_kerak
-def admin_panel(request):
+def admin_panel(request, form=None):
     users = User.objects.prefetch_related("groups").order_by("-is_superuser", "-last_login")
     rol = request.GET.get("rol")
     if rol == "Administrator":
@@ -437,10 +439,11 @@ def admin_panel(request):
         "db_ok": db_ok, "ping": ping, "db_turi": connection.vendor.capitalize(),
         "ishlash": f"{ish // 86400} kun {ish % 86400 // 3600} soat {ish % 3600 // 60} daq" if ish >= 86400
         else f"{ish // 3600} soat {ish % 3600 // 60} daq",
+        "zaxira_doimiy": bool(settings.UNIBASE_BACKUP_DIR),
         "zaxira": zx[0] if zx else None,
         "zaxira_vaqt": timezone.datetime.fromtimestamp(zx[0].stat().st_mtime, tz=timezone.get_current_timezone()) if zx else None,
         "zaxira_hajm": _hajm(zx[0].stat().st_size) if zx else None, "zaxira_soni": len(zx),
-        "rollar": rollar, "sf": SozlamalarForm(instance=TizimSozlamalari.ol()),
+        "rollar": rollar, "sf": form if form is not None else SozlamalarForm(instance=TizimSozlamalari.ol()),
     }
     return render(request, "core/admin_panel.html", ctx)
 
@@ -491,27 +494,42 @@ def foydalanuvchi_delete(request, pk):
 def sozlamalar_saqlash(request):
     form = SozlamalarForm(request.POST, instance=TizimSozlamalari.ol())
     if form.is_valid():
-        form.save()
-        messages.success(request, "Sozlamalar saqlandi.")
-    else:
-        messages.error(request, "Sozlamalarda xato: " + "; ".join(f"{k}: {v[0]}" for k, v in form.errors.items()))
-    return redirect(request.POST.get("next") or "admin_panel")
+        if form.cleaned_data["ip_cheklov"]:
+            allowed = set(form.cleaned_data["ruxsat_ip"].splitlines()) | {"127.0.0.1", "::1"}
+            if _ip(request) not in allowed:
+                form.add_error("ruxsat_ip", "Joriy IP manzilingizni ham ro‘yxatga qo‘shing.")
+        if not form.errors:
+            form.save()
+            messages.success(request, "Sozlamalar saqlandi.")
+            return redirect(reverse("admin_panel") + "#umumiy")
+    return admin_panel(request, form=form)
 
 
 @require_POST
 @login_required
 @admin_kerak
 def zaxira_yarat(request):
-    zaxira_dir().mkdir(parents=True, exist_ok=True)
-    buf = io.StringIO()
-    call_command("dumpdata", "core", "auth.user", "auth.group", natural_foreign=True, stdout=buf)
-    fayl = zaxira_dir() / f"unibase_{timezone.localtime():%Y%m%d_%H%M%S}.json.gz"
-    with gzip.open(fayl, "wt", encoding="utf-8") as f:
-        f.write(buf.getvalue())
-    for eski in _zaxiralar()[10:]:  # oxirgi 10 ta nusxa saqlanadi
-        eski.unlink()
-    messages.success(request, f"Zaxira nusxa yaratildi: {fayl.name} ({_hajm(fayl.stat().st_size)}).")
-    return redirect("admin_panel")
+    directory = zaxira_dir()
+    filename = f"unibase_{timezone.localtime():%Y%m%d_%H%M%S_%f}.json.gz"
+    target = directory / filename
+    try:
+        directory.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=directory) as staging:
+            draft = Path(staging) / filename
+            with gzip.open(draft, "wt", encoding="utf-8") as output:
+                call_command("dumpdata", "core", "auth.user", "auth.group", natural_foreign=True, stdout=output)
+            draft.replace(target)
+    except (OSError, CommandError):
+        messages.error(request, "Zaxira nusxasini yaratib bo‘lmadi.")
+        return redirect(reverse("admin_panel") + "#zaxira")
+
+    try:
+        for old in _zaxiralar()[10:]:
+            old.unlink(missing_ok=True)
+    except OSError:
+        messages.warning(request, "Zaxira yaratildi, eski nusxalarni tozalash yakunlanmadi.")
+    messages.success(request, f"Zaxira nusxa yaratildi: {target.name} ({_hajm(target.stat().st_size)}).")
+    return redirect(reverse("admin_panel") + "#zaxira")
 
 
 @login_required

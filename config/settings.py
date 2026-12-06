@@ -171,6 +171,8 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Optional absolute path to a mounted persistent volume for backup archives.
+UNIBASE_BACKUP_DIR = os.environ.get("UNIBASE_BACKUP_DIR", "").strip()
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"

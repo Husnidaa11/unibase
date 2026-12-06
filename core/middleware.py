@@ -1,4 +1,5 @@
 import zoneinfo
+from ipaddress import ip_address
 
 from django.http import HttpResponseForbidden
 from django.utils import timezone
@@ -8,7 +9,11 @@ from .models import TizimSozlamalari
 
 def _ip(request):
     fwd = request.META.get("HTTP_X_FORWARDED_FOR")
-    return (fwd.split(",")[0] if fwd else request.META.get("REMOTE_ADDR", "")).strip()
+    raw = (fwd.split(",")[0] if fwd else request.META.get("REMOTE_ADDR", "")).strip()
+    try:
+        return str(ip_address(raw))
+    except ValueError:
+        return raw
 
 
 class SozlamalarMiddleware:
@@ -28,7 +33,12 @@ class SozlamalarMiddleware:
         except Exception:
             timezone.deactivate()
         if s.ip_cheklov and s.ruxsat_ip.strip():
-            ruxsat = {x.strip() for x in s.ruxsat_ip.splitlines() if x.strip()} | {"127.0.0.1", "::1"}
+            ruxsat = {"127.0.0.1", "::1"}
+            for value in s.ruxsat_ip.splitlines():
+                try:
+                    ruxsat.add(str(ip_address(value.strip())))
+                except ValueError:
+                    continue
             if _ip(request) not in ruxsat:
                 return HttpResponseForbidden("Ushbu IP manzildan tizimga kirish taqiqlangan.")
         if s.sessiya_cheklov and request.user.is_authenticated:

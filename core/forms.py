@@ -1,3 +1,5 @@
+from ipaddress import ip_address
+
 from django import forms
 
 from .models import Buyruq, Fakultet, Guruh, Kafedra, Talaba, Yonalish, Xodim
@@ -169,6 +171,26 @@ class SozlamalarForm(forms.ModelForm):
     VAQT_ZONALARI = [("Asia/Tashkent", "UTC +5 (Toshkent)"), ("Asia/Samarkand", "UTC +5 (Samarqand)"),
                      ("Asia/Almaty", "UTC +5 (Olmaota)"), ("Europe/Moscow", "UTC +3 (Moskva)"), ("UTC", "UTC +0")]
     vaqt_zonasi = forms.ChoiceField(label="Tizim zonasi (vaqt)", choices=VAQT_ZONALARI)
+    sessiya_daqiqa = forms.IntegerField(label="Sessiya muddati", min_value=5, max_value=600)
+
+    def clean(self):
+        cleaned = super().clean()
+        if not cleaned.get("ip_cheklov"):
+            return cleaned
+
+        addresses = [line.strip() for line in cleaned.get("ruxsat_ip", "").splitlines() if line.strip()]
+        if not addresses:
+            self.add_error("ruxsat_ip", "IP cheklovi uchun kamida bitta IP manzil kiriting.")
+            return cleaned
+
+        try:
+            normalized = [str(ip_address(address)) for address in addresses]
+        except ValueError:
+            self.add_error("ruxsat_ip", "Har qatorga bitta yaroqli IPv4 yoki IPv6 manzil kiriting.")
+            return cleaned
+        cleaned["ruxsat_ip"] = "\n".join(dict.fromkeys(normalized))
+        return cleaned
+
 
     class Meta:
         model = TizimSozlamalari
