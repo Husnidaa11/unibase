@@ -225,6 +225,21 @@ class IkkinchiBosqichTest(TestCase):
                 self.assertEqual(self.client.get(reverse(denied)).status_code, 403)
                 self.assertEqual(self.client.get(reverse("admin_panel")).status_code, 403)
 
+    def test_talaba_kabineti_faqat_oz_profilini_korsatadi(self):
+        student, other = Talaba.objects.order_by("pk")[:2]
+        user = User.objects.create_user("student-portal")
+        user.groups.add(Group.objects.get(name="Talaba"))
+        self.client.force_login(user)
+        url = reverse("talaba_kabinet")
+        self.assertContains(self.client.get(url), "administratorga murojaat")
+        student.akkaunt = user
+        student.save(update_fields=["akkaunt"])
+        self.assertRedirects(self.client.get(reverse("dashboard")), url)
+        self.assertContains(self.client.get(url, {"pk": other.pk}), student.talaba_id)
+        self.assertNotContains(self.client.get(url, {"pk": other.pk}), other.talaba_id)
+        self.assertEqual(self.client.get(reverse("talaba_detail", args=[other.pk])).status_code, 403)
+        self.assertEqual(self.client.get(reverse("admin_panel")).status_code, 403)
+
     def test_kuchli_parol_va_foydalanuvchi(self):
         rol = Group.objects.get(name="Dekan").pk
         r = self.client.post(reverse("foydalanuvchi_yangi"), {"username": "d1", "rol": rol, "parol": "oddiy", "is_active": "on"})

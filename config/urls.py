@@ -5,6 +5,7 @@ from django.contrib.auth import views as auth_views
 from django.urls import path
 
 from core import views as v
+from core.views_student import kabinet
 from core.forms import KirishForm
 
 admin.site.site_header = "UniBase — Administrator"
@@ -17,6 +18,7 @@ urlpatterns = [
     path("chiqish/", auth_views.LogoutView.as_view(), name="logout"),
 
     path("", v.dashboard, name="dashboard"),
+    path("kabinet/", kabinet, name="talaba_kabinet"),
     path("yil/", v.yil_tanlash, name="yil_tanlash"),
     path("qidiruv/", v.qidiruv, name="qidiruv"),
 

@@ -60,7 +60,7 @@ class TalabaAdmin(admin.ModelAdmin):
     list_display = ("talaba_id", "familiya", "ism", "guruh", "tolov_turi", "holati")
     list_filter = ("holati", "tolov_turi", "guruh__kurs", "guruh__yonalish__kafedra__fakultet")
     search_fields = ("talaba_id", "familiya", "ism", "jshshir")
-    autocomplete_fields = ("guruh", "tuman")
+    autocomplete_fields = ("guruh", "tuman", "akkaunt")
     list_per_page = 50
 
 

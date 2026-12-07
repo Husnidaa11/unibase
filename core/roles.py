@@ -23,6 +23,10 @@ ROLLAR = {
                       "add_guruh", "change_guruh", "add_hisobot", "add_davomat", "change_davomat"],
     },
 
+    "Talaba": {
+        "tavsif": "O‘z profili, dars jadvali, baholari va davomatini ko‘rish",
+        "ikonka": "cap", "rang": "blue", "ruxsatlar": [],
+    },
 }
 
 
@@ -82,6 +86,7 @@ def admin_kerak(fn):
 
 # Sidebar and home page use the same links enforced by the request middleware.
 ROLE_LINKS = {
+    "Talaba": (("talaba_kabinet", "Mening profilim", "user-round"),),
     "Dekan": (
         ("kontingent", "Talabalar kontingenti", "cap"),
         ("smart_reports", "Hisobotlar", "bars"),
@@ -97,6 +102,7 @@ ROLE_LINKS = {
 }
 COMMON_ROUTES = {"dashboard", "logout", "login", "manifest", "service_worker", "talaba_tekshir"}
 ROLE_ROUTES = {
+    "Talaba": {"talaba_kabinet"},
     "Dekan": {
         "talabalar", "talaba_detail", "fakultetlar", "kafedralar", "yonalishlar", "guruhlar",
         "kontingent", "harakatlar", "smart_reports", "hisobotlar", "hisobot_korish",

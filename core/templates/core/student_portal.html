@@ -1,0 +1,60 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Talaba kabineti{% endblock %}
+{% block head %}
+<style>
+  .student-portal-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; }
+  .student-portal-profile { display: flex; gap: 16px; align-items: center; }
+  .student-portal-profile h1 { margin: 0; font-size: clamp(21px, 3vw, 32px); overflow-wrap: anywhere; }
+  .student-portal-day { border-bottom: 1px solid var(--line); padding: 12px 0; }
+  .student-portal-day summary { cursor: pointer; font-weight: 700; }
+  .student-portal-day li { margin: 8px 0; }
+</style>
+{% endblock %}
+{% block content %}
+{% if student %}
+  <section class="card card-b student-portal-profile">
+    {% avatar student 64 %}
+    <div>
+      <h1>{{ student.fish }}</h1>
+      <p>{{ student.talaba_id }} · {{ student.guruh.nomi }} · {{ student.guruh.kurs }}-kurs</p>
+      <p>{{ student.guruh.yonalish.kafedra.fakultet.nomi }} · {{ student.guruh.yonalish.nomi }}</p>
+      <span class="badge {{ student.holati|badge_rang }}">{{ student.get_holati_display }}</span>
+    </div>
+  </section>
+  <div class="grid student-portal-grid" style="margin-top:16px">
+    <section class="card">
+      <div class="card-h">{% icon 'calendar' 20 %}<h3>Haftalik dars jadvali</h3></div>
+      <div class="card-b">
+        {% for day, lessons in schedule %}
+          <details class="student-portal-day"{% if forloop.first %} open{% endif %}>
+            <summary>{{ day }}</summary>
+            <ul>{% for time, lesson in lessons %}
+              <li><strong>{{ time }} · {{ lesson.fan.nomi }}</strong><br>
+                {% if lesson.xona %}{{ lesson.xona }}-xona{% endif %}
+                {% if lesson.oqituvchi %} {{ lesson.oqituvchi }}{% endif %}</li>
+            {% empty %}<li>Dars belgilanmagan.</li>{% endfor %}</ul>
+          </details>
+        {% endfor %}
+      </div>
+    </section>
+    <div class="grid">
+      <section class="card">
+        <div class="card-h">{% icon 'award' 20 %}<h3>Baholarim</h3></div>
+        <div class="table-wrap"><table class="t"><thead><tr><th>Fan</th><th>Semestr</th><th>Ball</th></tr></thead><tbody>
+          {% for grade in grades %}<tr><td>{{ grade.fan.nomi }}</td><td>{{ grade.semestr }}</td><td>{{ grade.ball }} · {{ grade.harf }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">Baholar hali kiritilmagan.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </section>
+      <section class="card">
+        <div class="card-h">{% icon 'clock' 20 %}<h3>Qoldirilgan darslar</h3></div>
+        <div class="table-wrap"><table class="t"><thead><tr><th>Sana</th><th>Fan</th><th>Holat</th></tr></thead><tbody>
+          {% for absence in absences %}<tr><td>{{ absence.sana|date:"d.m.Y" }}</td><td>{{ absence.dars.fan.nomi }}</td><td>{% if absence.sababli %}Sababli{% else %}Sababsiz{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty">Qoldirilgan dars qayd etilmagan.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </section>
+    </div>
+  </div>
+{% else %}
+  <section class="card card-b"><h1>Talaba kabineti</h1><p>Akkauntingizni talaba profilingizga bog‘lash uchun administratorga murojaat qiling.</p></section>
+{% endif %}
+{% endblock %}

@@ -10,6 +10,7 @@ Sxema 3NF (uchinchi normal shakl) talablariga mos loyihalangan:
     ma'lumotnoma jadvallariga ajratilgan.
 """
 from django.core.validators import MinValueValidator, MaxValueValidator, RegexValidator
+from django.conf import settings
 from django.db import models
 from django.db.models import Q
 
@@ -252,6 +253,10 @@ class Talaba(models.Model):
         CHETLATILGAN = "chetlatilgan", "Chetlatilgan"
         BITIRGAN = "bitirgan", "Bitirgan"
 
+    akkaunt = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="unibase_talaba",
+        null=True, blank=True, verbose_name="Talaba akkaunti", limit_choices_to={"groups__name": "Talaba"},
+    )
     talaba_id = models.CharField("Talaba ID", max_length=12, unique=True,
                                  validators=[RegexValidator(r"^U\d{8}$", "Format: U24010001")])
     familiya = models.CharField("Familiya", max_length=50)
