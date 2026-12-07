@@ -9,7 +9,7 @@ services:
     name: unibase
     runtime: python
     plan: free
-    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput && python manage.py migrate && python manage.py seed && python manage.py talaba_akkauntlari
     startCommand: gunicorn config.wsgi:application
     healthCheckPath: /
     envVars:
