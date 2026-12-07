@@ -476,14 +476,15 @@ class Command(BaseCommand):
         royxat = [("asadbek", "Asadbek Shuhrat o'g'li", "Karimov", "Administrator"),
                   ("dilnoza", "Dilnoza Alisher qizi", "Rustamova", "Dekan"),
                   ("temur", "Temur Bekzod o'g'li", "Abdullayev", "Registrator"),
-                  ("mohinur", "Mohinur Ilhom qizi", "Sattorova", "Operator"),
-                  ("javohir", "Javohir Akmal o'g'li", "Yo'ldoshev", "Operator"),
+                  ("mohinur", "Mohinur Ilhom qizi", "Sattorova", None),
+                  ("javohir", "Javohir Akmal o'g'li", "Yo'ldoshev", None),
                   ("davron", "Davron", "Rahimov", "Dekan"), ("zarina", "Zarina", "Abdullayeva", "Registrator"),
-                  ("akmal", "Akmal", "Tursunov", "Registrator"), ("nodira", "Nodira", "Karimova", "Operator")]
+                  ("akmal", "Akmal", "Tursunov", "Registrator"), ("nodira", "Nodira", "Karimova", None)]
         for i, (u, ism, fam, rol) in enumerate(royxat):
             usr = U.objects.create_user(u, f"{u}@unibase.uz", "Unibase2026", first_name=ism, last_name=fam,
                                         is_staff=(rol == "Administrator"), is_active=(u != "javohir"))
-            usr.groups.add(Group.objects.get(name=rol))
+            if rol:
+                usr.groups.add(Group.objects.get(name=rol))
             usr.last_login = timezone.now() - timedelta(hours=R.randint(1, 240))
             usr.date_joined = timezone.now() - timedelta(days=R.randint(20, 400))
             usr.save()

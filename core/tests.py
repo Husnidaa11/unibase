@@ -207,16 +207,23 @@ class IkkinchiBosqichTest(TestCase):
         self.assertEqual(r.json()["jami"], 12846)
         self.assertEqual(self.client.get(reverse("hisobot_korish"), {"turi": "davomat"}).status_code, 200)
 
-    def test_operator_ruxsatlari(self):
-        u = User.objects.create_user("op", password="Test12345")
-        u.groups.add(Group.objects.get(name="Operator"))
-        self.client.logout()
-        self.client.login(username="op", password="Test12345")
-        t = Talaba.objects.first()
-        self.client.post(reverse("talaba_delete", args=[t.pk]))
-        self.assertTrue(Talaba.objects.filter(pk=t.pk).exists())          # o'chirish taqiqlangan
-        self.assertEqual(self.client.get(reverse("talaba_yangi")).status_code, 200)  # qo'shish mumkin
-        self.assertEqual(self.client.get(reverse("admin_panel")).status_code, 302)   # admin bo'limi yopiq
+    def test_xodim_rollari_va_ish_panellari(self):
+        for role, allowed, denied in (
+            ("Dekan", "smart_reports", "talaba_yangi"),
+            ("Registrator", "talaba_yangi", "smart_reports"),
+            (None, None, "talabalar"),
+        ):
+            with self.subTest(role=role):
+                user = User.objects.create_user(f"role-test-{role}")
+                if role:
+                    user.groups.add(Group.objects.get(name=role))
+                self.client.force_login(user)
+                response = self.client.get(reverse("dashboard"))
+                self.assertContains(response, f"{role or 'Rol tayinlanmagan'} paneli")
+                if allowed:
+                    self.assertEqual(self.client.get(reverse(allowed)).status_code, 200)
+                self.assertEqual(self.client.get(reverse(denied)).status_code, 403)
+                self.assertEqual(self.client.get(reverse("admin_panel")).status_code, 403)
 
     def test_kuchli_parol_va_foydalanuvchi(self):
         rol = Group.objects.get(name="Dekan").pk

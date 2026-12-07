@@ -23,6 +23,7 @@
     </div>
   </a>
   <ul class="nav">
+    {% if request.unibase_role == "Administrator" %}
     {% with u=url_name %}
     <li class="nav-group" data-grp="asosiy"><button type="button">Asosiy {% icon 'chevron-down' 14 '' 2.4 %}</button><ul>
       <li><a href="{% url 'dashboard' %}" class="{% if u == 'dashboard' %}active{% endif %}" title="Boshqaruv paneli">{% icon 'home' 22 '' 1.8 %}<span>Boshqaruv paneli</span></a></li>
@@ -46,6 +47,12 @@
       <li><a href="{% url 'admin_panel' %}" class="{% if u == 'admin_panel' or u|slice:':12' == 'foydalanuvch' %}active{% endif %}" title="Sozlamalar">{% icon 'settings' 22 '' 1.8 %}<span>Sozlamalar</span></a></li>
     </ul></li>
     {% endwith %}
+    {% else %}
+    <li><a href="{% url 'dashboard' %}">{% icon 'home' 22 %}<span>Ish paneli</span></a></li>
+    {% for endpoint, label, glyph in request.unibase_role_links %}
+      <li><a href="{% url endpoint %}" title="{{ label }}" {% if url_name == endpoint %}class="active" aria-current="page"{% endif %}>{% icon glyph 22 %}<span>{{ label }}</span></a></li>
+    {% endfor %}
+    {% endif %}
   </ul>
   <button class="nav-collapse" id="navCollapse" type="button">{% icon 'chevrons-left' 20 %}<span>Menyuni yopish</span></button>
 </aside>
@@ -54,13 +61,16 @@
 <div class="main">
   <header class="topbar">
     <button class="bell hamburger" id="navToggle" type="button" aria-label="Menyu">{% icon 'menu' 24 '' 2 %}</button>
+    {% if request.unibase_role == "Administrator" %}
     <form class="gsearch" action="{% url 'qidiruv' %}" method="get" role="search">
       {% icon 'search' 22 %}
       <input type="search" aria-label="Sayt bo‘yicha qidiruv" id="gsearch" name="q" value="{{ request.GET.q|default:'' }}" placeholder="{% block search_ph %}Qidirish (talaba, guruh, yo'nalish va  h.k.){% endblock %}" autocomplete="off">
       <span class="kbd">Ctrl + K</span>
     </form>
+    {% endif %}
     <div class="top-right">
       <button class="bell" id="themeToggle" aria-label="Ko'rinish rejimi" title="Yorug' / qorong'i rejim"><span class="only-light">{% icon 'moon' 24 '' 1.8 %}</span><span class="only-dark">{% icon 'sun' 24 '' 1.8 %}</span></button>
+      {% if request.unibase_role == "Administrator" %}
       {% if sozlamalar.tizim_xabarlari or sozlamalar.zaxira_xabari %}<div class="dropdown">
         <button class="bell" data-toggle aria-label="Bildirishnomalar">{% icon 'bell' 26 '' 1.8 %}{% if bildirishnomalar %}<span class="dot"></span>{% endif %}</button>
         <div class="menu notif">
@@ -75,6 +85,7 @@
           <a class="fw-6" href="{% url 'harakatlar' %}" style="justify-content:center;color:var(--primary)">Barchasini ko'rish</a>{% endif %}
         </div>
       </div>{% endif %}
+      {% endif %}
       <span class="vsep"></span>
       <div class="dropdown">
         <button class="user" type="button" aria-label="Hisob menyusi" data-toggle>
@@ -87,7 +98,7 @@
         <div class="menu">
           <a href="{% url 'admin_panel' %}">{% icon 'settings' 18 %} Admin va sozlamalar</a>
           <a href="{% url 'admin:index' %}">{% icon 'database' 18 %} Ma'lumotlar bazasi (Django admin)</a>
-          <a href="{% url 'admin:password_change' %}">{% icon 'lock' 18 %} Parolni o'zgartirish</a>
+          {% if request.user.is_staff %}<a href="{% url 'admin:password_change' %}">{% icon 'lock' 18 %} Parolni o'zgartirish</a>{% endif %}
           <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="danger">{% icon 'logout' 18 %} Chiqish</button></form>
         </div>
       </div>

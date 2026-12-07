@@ -76,6 +76,8 @@ def yil_tanlash(request):
 # ---------------------------------------------------------------------------
 @login_required
 def dashboard(request):
+    if request.unibase_role != "Administrator":
+        return render(request, "core/role_dashboard.html")
     yil = _tanlangan_yil(request)
     fak = S.fakultet_talabalari(yil)
     jami = sum(x[1] for x in fak)

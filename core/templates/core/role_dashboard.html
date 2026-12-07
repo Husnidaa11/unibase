@@ -1,0 +1,20 @@
+{% extends "core/base.html" %}{% load ui %}
+{% block title %}Ish paneli{% endblock %}
+{% block content %}
+<div class="page-head">
+  <span class="ph-icon">{% icon 'home' 30 %}</span>
+  <div>
+    <h1>{{ request.unibase_role }} paneli</h1>
+    {% if request.unibase_role == "Dekan" %}<p>Kontingent, guruhlar va hisobotlarni kuzating.</p>
+    {% elif request.unibase_role == "Registrator" %}<p>Talabalar ro‘yxati va o‘quv harakatlarini boshqaring.</p>
+    {% else %}<p>Administrator ish bo‘limiga kirish uchun sizga rol tayinlashi kerak.</p>{% endif %}
+  </div>
+</div>
+{% if request.unibase_role_links %}
+<div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))">
+  {% for endpoint, label, glyph in request.unibase_role_links %}
+    <div class="card"><div class="card-b"><a class="qa" href="{% url endpoint %}">{% icon glyph 24 %}<span>{{ label }}</span>{% icon 'arrow-right' 18 %}</a></div></div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

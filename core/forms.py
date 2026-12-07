@@ -2,6 +2,7 @@ from ipaddress import ip_address
 
 from django import forms
 
+from .roles import ROLLAR
 from .models import Buyruq, Fakultet, Guruh, Kafedra, Talaba, Yonalish, Xodim
 
 
@@ -131,7 +132,7 @@ from .models import TizimSozlamalari  # noqa: E402
 
 
 class FoydalanuvchiForm(StyledMixin, forms.ModelForm):
-    rol = forms.ModelChoiceField(label="Rol", queryset=Group.objects.order_by("id"))
+    rol = forms.ModelChoiceField(label="Rol", queryset=Group.objects.filter(name__in=ROLLAR).order_by("id"))
     parol = forms.CharField(label="Parol", required=False, widget=forms.PasswordInput(render_value=False),
                             help_text="Tahrirlashda bo'sh qoldirilsa, parol o'zgarmaydi")
 
